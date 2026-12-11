@@ -130,6 +130,59 @@ Transport: Streamable HTTP, stateless, plain JSON answers (`lib/mcp/server.ts`, 
 
 Test locally with the MCP Inspector (`npx @modelcontextprotocol/inspector`, transport "Streamable HTTP", URL `http://localhost:3000/api/mcp`) or `claude mcp add --transport http ham-anh-cac http://localhost:3000/api/mcp`.
 
+## Reference books
+
+This PR adds the **storage and database-search foundation** for reference books. It stores page text for searching and the corresponding image URL for visual verification; image files themselves are not stored. These tables are not yet used by the website or MCP server.
+
+- `books` stores book-level metadata. Its primary text language is `fr` (French) or `vi` (Vietnamese). The collection is currently expected to be approximately 60% French and 40% Vietnamese; this is descriptive context, not a database constraint.
+- `book_pages` stores one row per scanned page/leaf, including text, image URL, text provenance, review status and the `has_han` visual annotation. Han-script characters may occur as supplementary notes or annotations; they do not change the book's primary language.
+- `search_book_pages(queries, in_book, max_rows)` provides database full-text search. French pages use PostgreSQL's `french` configuration and Vietnamese pages use `simple`. Search normalization ignores accents and supports the colonial spelling found in some Vietnamese names. It does not translate queries.
+
+The required export fields and database mapping are defined in [the reference-book data contract](docs/reference-book-data-contract.md). Each book may have a different source and page structure, so ingestion/transcription must be implemented for the selected title and mapped to this contract.
+
+### Planned agent retrieval flow (future integration)
+
+The sequence below describes how a future agent/MCP integration can use the database foundation. It is an architecture overview, **not a feature implemented by this PR**: the MCP book-search tool, agent workflow and image-verification tool are out of scope.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant Agent as AI Agent
+    participant MCP as Future MCP Book Search
+    participant DB as Supabase PostgreSQL
+
+    User->>Agent: Ask a question about a historical topic
+    Agent->>Agent: Identify the topic and optional book filter
+    Agent->>Agent: Prepare query variants in French or Vietnamese
+    Note over Agent: The agent prepares query variants
+    Note over Agent: The database function does not translate queries
+
+    Agent->>MCP: Search book pages
+    Note right of MCP: search_book_pages with queries and filters
+    MCP->>DB: Execute full text search
+    DB->>DB: Normalize accents and legacy spelling
+    DB->>DB: Apply French or Vietnamese search configuration
+    DB->>DB: Rank matching pages
+    DB-->>MCP: Return matching page records
+    Note right of DB: Records include book and page metadata
+    Note right of DB: Records include content, image_url, source, status and has_han
+    MCP-->>Agent: Return ranked page references
+
+    Agent->>Agent: Check source and page status
+    Note over Agent: status ok means the transcription was checked
+    Note over Agent: status review requires visual verification before quoting
+    Agent->>Agent: Inspect image_url when visual verification is needed
+    Note over Agent: has_han is only a visual hint
+    Note over Agent: It does not provide a Han-script transcription
+    Agent->>Agent: Compose an answer with book and page citations
+    Agent-->>User: Return the answer and verification caveats
+```
+
+Text search returns only pages with matching indexed text; blank/illustration pages marked `no_text` will need a separate page/image discovery path if they must be found by an agent. A page with `status = review` must not be quoted as verified without checking its image. `has_han` is a visual hint, not a transcription of the Han-script content.
+
+This PR intentionally does **not** add a universal Archive.org importer, generic OCR/Tesseract pipeline, translation or Han-script OCR, an MCP book-search tool, an AI agent workflow, or website UI.
+
 ## Getting Started
 
 First, load the data into Supabase: run `data/insert.sql` in the Supabase SQL editor, or with `supabase db query --remote -f data/insert.sql`. Regenerate it with `python data/convert_to_sql.py` after changing the CSVs in `data/`. The script also creates the indexes and the read-only RLS policies, and removes any older catch-all `using (true)` read policies.
