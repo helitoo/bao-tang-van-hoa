@@ -37,7 +37,7 @@ import { artifactKeywords } from "@/lib/searchKeywords";
  * one search page, aggregated home stats, card summaries, map markers...
  */
 
-export const DATA_REVALIDATE_SECONDS = 3600;
+export const DATA_REVALIDATE_SECONDS = 86400;
 export const ARTIFACTS_TAG = "artifacts";
 export const COLLECTIONS_TAG = "collections";
 
