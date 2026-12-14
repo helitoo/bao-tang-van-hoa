@@ -1,4 +1,12 @@
 import type { MetadataRoute } from "next";
+import { locales } from "@/lib/lang";
+
+// Artifact and collection pages declare /vi as canonical: keep crawlers off the
+// other locale copies, each of which would be rendered and cached separately.
+const NON_VI_DETAIL_PAGES = locales
+  .filter((l) => l !== "vi")
+  .flatMap((l) => [`/${l}/artifact/`, `/${l}/collection/`]);
+const DISALLOW = ["/*/saved", "/admin", "/api/admin", ...NON_VI_DETAIL_PAGES];
 
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://btvh.vercel.app";
@@ -14,7 +22,7 @@ export default function robots(): MetadataRoute.Robots {
           "/llms.txt",
           "/llms-full.txt",
         ],
-        disallow: ["/*/saved", "/admin", "/api/admin"],
+        disallow: DISALLOW,
       },
       {
         userAgent: [
@@ -24,7 +32,7 @@ export default function robots(): MetadataRoute.Robots {
           "YandexBot",
         ],
         allow: "/",
-        disallow: ["/*/saved", "/admin", "/api/admin"],
+        disallow: DISALLOW,
       },
       {
         userAgent: [
@@ -46,7 +54,7 @@ export default function robots(): MetadataRoute.Robots {
           "/api/artifacts",
           "/api/mcp",
         ],
-        disallow: ["/*/saved", "/admin", "/api/admin"],
+        disallow: DISALLOW,
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
