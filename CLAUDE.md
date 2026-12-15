@@ -1,64 +1,64 @@
-# Hàm Anh Các: working rules for this repo
+# Hàm Anh Các: quy tắc làm việc trong repo này
 
-These are the rules helitoo, the repo owner, set for every change. Coding agents (Claude Code, Qwen Code, Cursor and others) read this file before touching code, and human contributors follow the same steps. An agent works on behalf of the contributor who runs it: that contributor owns the branch and the PR, and answers the review.
+Đây là các quy tắc do helitoo, chủ repo, đặt ra cho mọi thay đổi. Các coding agent (Claude Code, Qwen Code, Cursor và các công cụ khác) đọc file này trước khi chạm vào code, và người đóng góp là con người cũng làm theo cùng các bước. Agent làm việc thay mặt người đóng góp đang chạy nó: chính người đóng góp đó sở hữu nhánh và PR, và là người trả lời review.
 
-## The project
+## Về dự án
 
-- A digital archive of Vietnamese cultural and historical artifacts, live at https://btvh.vercel.app. The interface has 6 locales (vi, en, fr, zh, ja, ko). Artifact names and descriptions are always in Vietnamese.
-- Next.js 16 (App Router), data in Supabase (Postgres), hosted on the free Vercel plan. The README explains the caching layers and the search algorithm.
-- The site calls no LLM. `/api/mcp` is a public, read-only MCP server (`lib/mcp/`): the visitor's own agent does the reasoning, and the server only looks things up and returns page links to cite.
-- The reference library is about 60% French and 40% Vietnamese. Chinese characters appear only as side notes, never as the main language of a book. Any text feature (search, OCR, normalisation) has to work for French and for Vietnamese typed with or without diacritics.
+- Một kho lưu trữ số các hiện vật văn hóa và lịch sử Việt Nam, đang chạy tại https://btvh.vercel.app. Giao diện có 6 ngôn ngữ (vi, en, fr, zh, ja, ko). Tên và mô tả hiện vật luôn bằng tiếng Việt.
+- Next.js 16 (App Router), dữ liệu lưu trong Supabase (Postgres), triển khai trên gói miễn phí của Vercel. README giải thích các tầng cache và thuật toán tìm kiếm.
+- Trang web không gọi LLM nào. `/api/mcp` là một máy chủ MCP công khai, chỉ đọc (`lib/mcp/`): agent của người truy cập tự suy luận, còn máy chủ chỉ tra cứu và trả về các liên kết trang để trích dẫn.
+- Thư viện tham khảo gồm khoảng 60% tiếng Pháp và 40% tiếng Việt. Chữ Hán chỉ xuất hiện như chú thích phụ, không bao giờ là ngôn ngữ chính của một cuốn sách. Mọi tính năng xử lý văn bản (tìm kiếm, OCR, chuẩn hóa) phải hoạt động với tiếng Pháp và với tiếng Việt gõ có dấu hoặc không dấu.
 
-## Commands
+## Lệnh
 
 ```bash
-npm run dev     # local server, needs a .env file (see "Getting Started" in the README)
-npm run build   # must pass before you open a PR
+npm run dev     # máy chủ cục bộ, cần file .env (xem "Getting Started" trong README)
+npm run build   # phải chạy thành công trước khi mở PR
 npm run lint
 ```
 
-A push or merge to `main` deploys to production (`.github/workflows/deploy.yml`). Never push to `main` directly. Every change goes through a PR.
+Mỗi lần push hoặc merge vào `main` sẽ triển khai lên production (`.github/workflows/deploy.yml`). Không bao giờ push trực tiếp lên `main`. Mọi thay đổi đều đi qua PR.
 
-## Every PR
+## Mỗi PR
 
-1. Work on your own branch, one topic per PR.
-2. Estimate the four limits below for the feature.
-3. Fill in the PR description from `.github/pull_request_template.md`:
-   - A short description: what changed and why.
-   - A use case diagram: who uses the feature (visitor, admin, an agent through MCP, contributor...) and for what.
-   - A sequence diagram of the whole flow, end to end: user, browser, Next.js route, cache, Supabase or an outside service, and back.
-   - The table of the four limits, with your estimate and how you got it.
-4. Draw both diagrams in Mermaid inside the PR description so GitHub renders them. Mermaid has no use case diagram type, so use a `flowchart`: actors outside, use cases as rounded nodes inside a `subgraph` named after the system.
-5. helitoo reviews every PR by hand, without AI. The diagrams and the description must be enough to understand the change without running it. The author never merges their own PR.
+1. Làm việc trên nhánh riêng, mỗi PR chỉ một chủ đề.
+2. Ước tính bốn giới hạn bên dưới cho tính năng.
+3. Điền mô tả PR theo `.github/pull_request_template.md`:
+   - Mô tả ngắn: đã thay đổi gì và vì sao.
+   - Sơ đồ ca sử dụng: ai dùng tính năng (khách truy cập, quản trị viên, một agent qua MCP, người đóng góp...) và để làm gì.
+   - Sơ đồ tuần tự của toàn bộ luồng, từ đầu đến cuối: người dùng, trình duyệt, route Next.js, cache, Supabase hoặc dịch vụ bên ngoài, rồi trả về.
+   - Bảng bốn giới hạn, với ước tính của bạn và cách bạn tính ra.
+4. Vẽ cả hai sơ đồ bằng Mermaid ngay trong mô tả PR để GitHub hiển thị. Mermaid không có kiểu sơ đồ ca sử dụng, nên dùng `flowchart`: các tác nhân nằm ngoài, các ca sử dụng là node bo tròn nằm trong một `subgraph` được đặt tên theo hệ thống.
+5. helitoo review mọi PR bằng tay, không dùng AI. Sơ đồ và mô tả phải đủ để hiểu thay đổi mà không cần chạy thử. Tác giả không bao giờ tự merge PR của mình.
 
-## The four limits
+## Bốn giới hạn
 
-A feature must stay under half of each free quota:
+Một tính năng phải giữ dưới một nửa mỗi hạn mức miễn phí:
 
-| Metric | What it counts | Free quota | Limit per feature |
+| Chỉ số | Đo cái gì | Hạn mức miễn phí | Giới hạn cho mỗi tính năng |
 | --- | --- | --- | --- |
-| Fluid Active CPU | Total CPU time of Vercel Functions running on Fluid | 4 h/month | under 2 h/month |
-| Writes (ISR) | Write Units used to store new ISR data | 200K/month | under 100K/month |
-| Database storage | Postgres size on Supabase | 500 MB | under 250 MB |
-| File storage | Stored files | 1 GB | under 500 MB |
+| Fluid Active CPU | Tổng thời gian CPU của Vercel Functions chạy trên Fluid | 4 giờ/tháng | dưới 2 giờ/tháng |
+| Ghi (ISR) | Write Unit dùng để lưu dữ liệu ISR mới | 200K/tháng | dưới 100K/tháng |
+| Dung lượng cơ sở dữ liệu | Kích thước Postgres trên Supabase | 500 MB | dưới 250 MB |
+| Dung lượng tệp | Các tệp đã lưu | 1 GB | dưới 500 MB |
 
-If a feature cannot meet all four, or raises any other concern (cost, data rights, security, a paid service), stop and tell helitoo before going further.
+Nếu một tính năng không đáp ứng được cả bốn, hoặc phát sinh bất kỳ mối lo nào khác (chi phí, quyền dữ liệu, bảo mật, dịch vụ trả phí), hãy dừng lại và báo cho helitoo trước khi làm tiếp.
 
-How to estimate:
+Cách ước tính:
 
-- **CPU:** CPU time per call × calls per month. Routes marked `force-dynamic` (`/api/mcp`, `/api/random`, `/api/contribute`, `/api/admin/*`) run on every request. The real figures are under Usage in the Vercel dashboard.
-- **ISR writes:** every time a page is rendered and stored again (its `revalidate` runs out, or `revalidateTag` is called) is one write, times the number of locales and pages affected. Pages are cached for one day (`revalidate = 86400`); do not shorten that without a reason.
-- **Database:** measure with `select pg_size_pretty(pg_total_relation_size('public.<table>'));` on sample data, then scale to the expected row count. Indexes count.
-- **Files:** the repo stores image URLs only, no binaries. A feature that stores files (images, PDFs, scans) must say where they go and how much space they take in total.
+- **CPU:** thời gian CPU mỗi lần gọi × số lần gọi mỗi tháng. Các route có `force-dynamic` (`/api/mcp`, `/api/random`, `/api/contribute`, `/api/admin/*`) chạy ở mọi yêu cầu. Số liệu thực tế nằm trong mục Usage trên bảng điều khiển Vercel.
+- **Ghi ISR:** mỗi lần một trang được render và lưu lại (khi `revalidate` hết hạn, hoặc khi gọi `revalidateTag`) tính là một lần ghi, nhân với số ngôn ngữ và số trang bị ảnh hưởng. Trang được cache một ngày (`revalidate = 86400`); không rút ngắn con số này nếu không có lý do.
+- **Cơ sở dữ liệu:** đo bằng `select pg_size_pretty(pg_total_relation_size('public.<table>'));` trên dữ liệu mẫu, rồi quy đổi theo số dòng dự kiến. Index cũng được tính.
+- **Tệp:** repo chỉ lưu URL ảnh, không lưu file nhị phân. Tính năng nào lưu tệp (ảnh, PDF, bản quét) phải nêu rõ tệp được lưu ở đâu và tổng dung lượng chiếm dụng.
 
-## Already in the code, keep it that way
+## Đã có trong code, hãy giữ nguyên như vậy
 
-- Public reads use the publishable key. RLS allows only `SELECT`, and only for artifacts with `status = 'ACTIVE'`. The secret key (`SUPABASE_SECRET_KEY`) is used only in `app/api/admin/*` and `app/api/contribute`.
-- Env vars that hold keys have no `NEXT_PUBLIC_` prefix. Never commit a `.env` file.
-- Saves in `/admin` do not revalidate one by one; the Publish button revalidates once for the whole batch. Card links use `prefetch={false}`. Both keep ISR writes low.
-- The MCP server is read-only and rate limited per IP (`MCP_IP_PER_MINUTE`). Every result carries a `url` to cite.
-- Schema changes go in a file under `supabase/migrations/`.
+- Các thao tác đọc công khai dùng publishable key. RLS chỉ cho phép `SELECT`, và chỉ với hiện vật có `status = 'ACTIVE'`. Secret key (`SUPABASE_SECRET_KEY`) chỉ được dùng trong `app/api/admin/*` và `app/api/contribute`.
+- Biến môi trường chứa khóa không có tiền tố `NEXT_PUBLIC_`. Không bao giờ commit file `.env`.
+- Các lần lưu trong `/admin` không revalidate từng cái một; nút Publish revalidate một lần cho cả đợt. Liên kết thẻ dùng `prefetch={false}`. Cả hai cách này giữ số lần ghi ISR ở mức thấp.
+- Máy chủ MCP chỉ đọc và bị giới hạn tốc độ theo IP (`MCP_IP_PER_MINUTE`). Mỗi kết quả đều có `url` để trích dẫn.
+- Thay đổi schema đặt trong một file dưới `supabase/migrations/`.
 
 ## Skills
 
-`.claude/skills/` holds the `supabase` and `supabase-postgres-best-practices` skills. Use them for migrations, RLS and indexes.
+`.claude/skills/` chứa hai skill `supabase` và `supabase-postgres-best-practices`. Dùng chúng cho migration, RLS và index.
