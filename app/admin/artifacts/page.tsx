@@ -6,18 +6,19 @@ import { toast } from "react-toastify";
 import { CATEGORY_GROUPS } from "@/lib/consts/categories";
 import {
   ARTIFACT_STATUSES,
-  artifactSeverity,
   fieldSeverity,
   hasKeywords,
   keywordsHash,
   KEYWORD_LOCALES,
+  toIndexRow,
   type AdminArtifact,
+  type AdminArtifactIndexRow,
   type KeywordMap,
   type AdminCollection,
   type ArtifactStatus,
 } from "@/lib/adminTypes";
 
-import { confirmOverwrite, isConflict, useAdminFetch } from "../_components/AdminGate";
+import { confirmOverwrite, isConflict, useAdminFetch, usePublish } from "../_components/AdminGate";
 import { useEditor } from "../_components/useEditor";
 import BatchTools from "../_components/BatchTools";
 import {
@@ -194,7 +195,10 @@ const STATUS_BADGE: Record<ArtifactStatus, string> = {
 
 export default function ArtifactsAdminPage() {
   const fetchJson = useAdminFetch();
-  const [items, setItems] = useState<AdminArtifact[]>([]);
+  const { markChanged } = usePublish();
+  // Light rows for the table; a full artifact is loaded when it is opened
+  const [index, setIndex] = useState<AdminArtifactIndexRow[]>([]);
+  const [opening, setOpening] = useState<number | null>(null);
   const [collections, setCollections] = useState<AdminCollection[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -223,10 +227,10 @@ export default function ArtifactsAdminPage() {
     setLoading(true);
     try {
       const [a, c] = await Promise.all([
-        fetchJson<{ items: AdminArtifact[] }>("/api/admin/artifacts"),
+        fetchJson<{ index: AdminArtifactIndexRow[] }>("/api/admin/artifacts"),
         fetchJson<{ items: AdminCollection[] }>("/api/admin/collections"),
       ]);
-      setItems(a.items);
+      setIndex(a.index);
       setCollections(c.items);
     } catch (err) {
       toast.error((err as Error).message);
@@ -241,16 +245,16 @@ export default function ArtifactsAdminPage() {
 
   const filtered = useMemo(() => {
     const q = normalize(query.trim());
-    return items.filter((a) => {
+    return index.filter((a) => {
       if (status && a.status !== status) return false;
-      if (severity && (artifactSeverity(a) || "none") !== severity) return false;
+      if (severity && (a.severity || "none") !== severity) return false;
       if (!q) return true;
       return String(a.id) === q || normalize(a.name).includes(q);
     });
-  }, [items, query, severity, status]);
+  }, [index, query, severity, status]);
   const { rows: pageRows, reset: resetPage, ...pager } = usePaging(filtered);
 
-  const columns: Column<AdminArtifact>[] = [
+  const columns: Column<AdminArtifactIndexRow>[] = [
     { header: "ID", className: "w-14 tabular-nums text-slate-500", cell: (a) => a.id },
     { header: "Image", className: "w-12", cell: (a) => <Thumb url={a.main_image_url} /> },
     {
@@ -268,18 +272,48 @@ export default function ArtifactsAdminPage() {
     },
   ];
 
+  const putRow = useCallback((row: AdminArtifactIndexRow) => {
+    setIndex((prev) =>
+      prev.some((a) => a.id === row.id) ? prev.map((a) => (a.id === row.id ? row : a)) : [row, ...prev],
+    );
+  }, []);
+
+  /** One full artifact, fresh from the database (also refreshes its table row). */
+  const loadFull = useCallback(
+    async (id: number) => {
+      const { items: rows } = await fetchJson<{ items: AdminArtifact[] }>(`/api/admin/artifacts?ids=${id}`);
+      const full = rows[0];
+      if (full) putRow(toIndexRow({ ...full, id }));
+      return full;
+    },
+    [fetchJson, putRow],
+  );
+
   /** Reloads one artifact from the database into the table. */
   const refreshRow = useCallback(
     async (id: number) => {
       try {
-        const { items: rows } = await fetchJson<{ items: AdminArtifact[] }>(`/api/admin/artifacts?id=${id}`);
-        if (rows[0]) setItems((prev) => prev.map((a) => (a.id === id ? rows[0] : a)));
+        await loadFull(id);
       } catch {
         // the table just stays as it was
       }
     },
-    [fetchJson],
+    [loadFull],
   );
+
+  async function openRow(id: number) {
+    if (opening !== null) return;
+    setOpening(id);
+    try {
+      const full = await loadFull(id);
+      if (full) editor.open(String(id), toForm(full));
+      else toast.error(`Artifact #${id} no longer exists`);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setOpening(null);
+    }
+  }
 
   async function submit(force = false) {
     if (!editor.draft) return;
@@ -296,11 +330,9 @@ export default function ArtifactsAdminPage() {
         "/api/admin/artifacts",
         { method: "POST", body: JSON.stringify({ ...payload, force }) },
       );
-      const saved = { ...payload, id, updated_at };
-      setItems((prev) =>
-        payload.id === null ? [saved, ...prev] : prev.map((a) => (a.id === id ? saved : a)),
-      );
+      putRow(toIndexRow({ ...payload, id, updated_at }));
       editor.finish();
+      markChanged();
       toast.success(payload.id === null ? `Created artifact #${id}` : `Saved artifact #${id}`);
     } catch (err) {
       if (isConflict(err) && payload.id !== null) {
@@ -341,7 +373,7 @@ export default function ArtifactsAdminPage() {
           resetPage();
         }}
         count={filtered.length}
-        total={items.length}
+        total={index.length}
         onCreate={() => editor.open("new", EMPTY)}
       >
         <select
@@ -365,18 +397,15 @@ export default function ArtifactsAdminPage() {
         rows={pageRows}
         columns={columns}
         rowKey={(a) => a.id ?? "new"}
-        severity={artifactSeverity}
-        onRowClick={(a) => editor.open(String(a.id), toForm(a))}
-        loading={loading}
+        severity={(a) => a.severity}
+        onRowClick={(a) => openRow(a.id)}
+        loading={loading || opening !== null}
       />
       <Pager {...pager} />
       </div>
 
       <aside className="shrink-0 lg:w-72">
-        <BatchTools
-          items={items}
-          onSaved={(id, patch) => setItems((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)))}
-        />
+        <BatchTools index={index} onSaved={putRow} />
       </aside>
 
       {d && (

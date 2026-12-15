@@ -1,5 +1,7 @@
 /** Shared (client + server) types for the admin page. Raw DB shapes. */
 
+import { CATEGORY_ID } from "@/lib/consts/categories";
+
 export const ARTIFACT_STATUSES = ["ACTIVE", "PENDING", "HIDDEN"] as const;
 export type ArtifactStatus = (typeof ARTIFACT_STATUSES)[number];
 
@@ -105,4 +107,76 @@ export function fieldSeverity(field: string, value: unknown): Severity {
   if (["name", "main_image_url", "category_ids"].includes(field)) return "red";
   if (["short_description", "description"].includes(field)) return "orange";
   return "pink";
+}
+
+// ------------------------------------------------- tool applicability
+/** GPS applies only to architecture artifacts that have a location. */
+export function canGeocode(categoryIds: number[], location: string | null) {
+  return categoryIds.includes(CATEGORY_ID.kt) && !!(location || "").trim();
+}
+
+type TokenizeInput = {
+  name: string | null;
+  short_description: string | null;
+  description: string | null;
+  main_image_url: string | null;
+  category_ids: number[];
+};
+
+const filled = (s: string | null) => !!(s || "").trim();
+
+/**
+ * Tokenize applies only to complete artifacts: image, name, at least one
+ * category, description and short description. Returns the missing fields.
+ */
+export function tokenizeMissing(a: TokenizeInput): string[] {
+  const missing: string[] = [];
+  if (!filled(a.main_image_url)) missing.push("image");
+  if (!filled(a.name)) missing.push("name");
+  if (a.category_ids.length === 0) missing.push("category");
+  if (!filled(a.description)) missing.push("description");
+  if (!filled(a.short_description)) missing.push("short description");
+  return missing;
+}
+
+export const canTokenize = (a: TokenizeInput) => tokenizeMissing(a).length === 0;
+
+export const keywordsStale = (a: Pick<AdminArtifact, "name" | "short_description" | "keywords_i18n" | "keywords_hash">) =>
+  hasKeywords(a.keywords_i18n) && a.keywords_hash !== keywordsHash(a.name, a.short_description);
+
+// ------------------------------------------------------- batch tools
+export const BATCH_TOOLS = ["colors", "gps", "tokenize"] as const;
+export type BatchToolId = (typeof BATCH_TOOLS)[number];
+
+/** Whether a batch tool still has work to do on this artifact. */
+export const BATCH_NEEDS: Record<BatchToolId, (a: AdminArtifact) => boolean> = {
+  colors: (a) => !!a.main_image_url?.trim() && isEmpty(a.colors),
+  gps: (a) => canGeocode(a.category_ids, a.location) && isEmpty(a.coordinates),
+  tokenize: (a) => canTokenize(a) && (!hasKeywords(a.keywords_i18n) || keywordsStale(a)),
+};
+
+// ------------------------------------------------------- table index
+/**
+ * What the artifacts table needs per row. The browser gets this light list
+ * instead of every full artifact; a full row is loaded when it is opened.
+ */
+export interface AdminArtifactIndexRow {
+  id: number;
+  name: string | null;
+  main_image_url: string | null;
+  status: ArtifactStatus;
+  severity: Severity;
+  /** Batch tools that still have work to do on this artifact */
+  todo: BatchToolId[];
+}
+
+export function toIndexRow(a: AdminArtifact & { id: number }): AdminArtifactIndexRow {
+  return {
+    id: a.id,
+    name: a.name,
+    main_image_url: a.main_image_url,
+    status: a.status,
+    severity: artifactSeverity(a),
+    todo: BATCH_TOOLS.filter((t) => BATCH_NEEDS[t](a)),
+  };
 }

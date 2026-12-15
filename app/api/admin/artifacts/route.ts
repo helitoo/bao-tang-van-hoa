@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
 
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { jsonError, NO_STORE, requireAdmin } from "@/lib/adminAuth";
-import { ARTIFACTS_TAG, COLLECTIONS_TAG } from "@/lib/serverArtifacts";
-import { ARTIFACT_STATUSES, cleanKeywords, type AdminArtifact } from "@/lib/adminTypes";
+import { ARTIFACT_STATUSES, cleanKeywords, toIndexRow, type AdminArtifact } from "@/lib/adminTypes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,17 +21,30 @@ type Row = Omit<AdminArtifact, "category_ids" | "collection_ids"> & {
   artifact_collection: { collection_id: number }[] | null;
 };
 
-/** Every artifact (all statuses) with its relations, newest first; ?id= for one. */
+const MAX_IDS = 200; // the largest table page
+
+/**
+ * Default: the light index of every artifact (all statuses), newest first,
+ * for the admin table and batch tools.
+ * ?ids=1,2,3: those full artifacts (opened in the editor or a batch run).
+ */
 export async function GET(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
 
-  const onlyId = Number(request.nextUrl.searchParams.get("id"));
+  const idsParam = request.nextUrl.searchParams.get("ids");
+  const ids = (idsParam || "")
+    .split(",")
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, MAX_IDS);
+  if (idsParam !== null && ids.length === 0) return jsonError("Invalid ids", 400);
+
   const supabase = getSupabaseAdmin();
   const items: AdminArtifact[] = [];
   for (let from = 0; from < 100 * PAGE; from += PAGE) {
     let q = supabase.from("artifacts").select(SELECT);
-    if (Number.isInteger(onlyId) && onlyId > 0) q = q.eq("id", onlyId);
+    if (ids.length > 0) q = q.in("id", ids);
     const { data, error } = await q
       .order("id", { ascending: false })
       .range(from, from + PAGE - 1)
@@ -52,7 +63,9 @@ export async function GET(request: NextRequest) {
     if (!data || data.length < PAGE) break;
   }
 
-  return NextResponse.json({ items }, { headers: NO_STORE });
+  if (ids.length > 0) return NextResponse.json({ items }, { headers: NO_STORE });
+  const index = items.map((a) => toIndexRow(a as AdminArtifact & { id: number }));
+  return NextResponse.json({ index }, { headers: NO_STORE });
 }
 
 // ------------------------------------------------------------------ save
@@ -124,10 +137,7 @@ export async function POST(request: NextRequest) {
   if (error) return jsonError(error.message, error.code === "PT409" ? 409 : 500);
   const savedId = Number(data);
 
-  // Public pages pick up the change on their next request
-  revalidateTag(ARTIFACTS_TAG, { expire: 0 });
-  revalidateTag(COLLECTIONS_TAG, { expire: 0 });
-
+  // No revalidation here: edits are published together (POST /api/admin/revalidate)
   const { data: row } = await supabase.from("artifacts").select("updated_at").eq("id", savedId).single();
   return NextResponse.json({ id: savedId, updated_at: row?.updated_at ?? null }, { headers: NO_STORE });
 }

@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
 
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { jsonError, NO_STORE, requireAdmin } from "@/lib/adminAuth";
-import { ARTIFACTS_TAG, COLLECTIONS_TAG } from "@/lib/serverArtifacts";
 import type { AdminCollection } from "@/lib/adminTypes";
 
 export const runtime = "nodejs";
@@ -54,9 +52,7 @@ export async function POST(request: NextRequest) {
   if (error) return jsonError(error.message, error.code === "PT409" ? 409 : 500);
   const savedId = Number(data);
 
-  revalidateTag(COLLECTIONS_TAG, { expire: 0 });
-  revalidateTag(ARTIFACTS_TAG, { expire: 0 });
-
+  // No revalidation here: edits are published together (POST /api/admin/revalidate)
   const { data: row } = await supabase.from("collections").select("updated_at").eq("id", savedId).single();
   return NextResponse.json({ id: savedId, updated_at: row?.updated_at ?? null }, { headers: NO_STORE });
 }
