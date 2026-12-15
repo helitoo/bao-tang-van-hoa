@@ -4,15 +4,15 @@ import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { jsonError, NO_STORE, requireAdmin } from "@/lib/adminAuth";
 import {
   ARTIFACT_STATUSES,
-  artifactSeverity,
-  BATCH_NEEDS,
-  BATCH_TOOLS,
   cleanKeywords,
+  hasKeywords,
+  keywordsStale,
   normalize,
   toIndexRow,
   type AdminArtifact,
   type BatchToolId,
 } from "@/lib/adminTypes";
+import { CATEGORY_ID } from "@/lib/consts/categories";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,28 +46,82 @@ const toArtifact = ({ artifact_category, artifact_collection, ...rest }: Row): A
 });
 
 /** Every matching artifact, newest first, read PAGE rows at a time. */
-async function fetchAll(supabase: Supabase, filter: (q: Query) => Query) {
-  const items: (AdminArtifact & { id: number })[] = [];
+async function fetchAll<T>(build: () => Query, map: (r: Row) => T) {
+  const items: T[] = [];
   for (let from = 0; from < 100 * PAGE; from += PAGE) {
-    const { data, error } = await filter(supabase.from("artifacts").select(SELECT))
+    const { data, error } = await build()
       .order("id", { ascending: false })
       .range(from, from + PAGE - 1)
       .returns<Row[]>();
     if (error) throw new Error(error.message);
-    items.push(...(data || []).map(toArtifact));
+    items.push(...(data || []).map(map));
     if (!data || data.length < PAGE) break;
   }
   return items;
 }
+
+// ------------------------------------------------------ SQL filters
+// The same rules as artifactSeverity / BATCH_NEEDS in lib/adminTypes, as
+// PostgREST filters, so the database filters and pages (no full read).
+// "Filled" text has a non-blank character (regex \S: false for NULL, '', '  ').
+const blankText = (c: string) => [`${c}.is.null`, `${c}.not.match.\\S`];
+const emptyList = (c: string) => [`${c}.is.null`, `${c}.eq.{}`];
+const filledText = (q: Query, ...cols: string[]) => cols.reduce((q, c) => q.filter(c, "match", "\\S"), q);
+const filledList = (q: Query, ...cols: string[]) =>
+  cols.reduce((q, c) => q.not(c, "is", null).neq(c, "{}"), q);
+
+// Severity needs artifact_category in the select (it is, in SELECT): no row = no category
+const notRed = (q: Query) => filledText(q, "name", "main_image_url").not("artifact_category", "is", null);
+const notOrange = (q: Query) => filledText(notRed(q), "short_description", "description");
+const PINK_TEXT = ["author", "contributor", "artifact_date", "location"];
+const PINK_LISTS = ["coordinates", "colors", "supporting_image_urls"];
+
+function bySeverity(q: Query, severity: string): Query {
+  if (severity === "red") {
+    return q.or([...blankText("name"), ...blankText("main_image_url"), "artifact_category.is.null"].join(","));
+  }
+  if (severity === "orange") {
+    return notRed(q).or([...blankText("short_description"), ...blankText("description")].join(","));
+  }
+  if (severity === "pink") {
+    return notOrange(q).or([...PINK_TEXT.flatMap(blankText), ...PINK_LISTS.flatMap(emptyList)].join(","));
+  }
+  return filledList(filledText(notOrange(q), ...PINK_TEXT), ...PINK_LISTS); // "none"
+}
+
+// Accent-insensitive name search: every letter matches its accented forms
+const ACCENTS: Record<string, string> = {
+  a: "aàáảãạăằắẳẵặâầấẩẫậ",
+  e: "eèéẻẽẹêềếểễệ",
+  i: "iìíỉĩị",
+  o: "oòóỏõọôồốổỗộơờớởỡợ",
+  u: "uùúủũụưừứửữự",
+  y: "yỳýỷỹỵ",
+  d: "dđ",
+};
+function nameRegex(query: string) {
+  return [...normalize(query)]
+    .map((ch) => {
+      const forms = ACCENTS[ch];
+      return forms ? `[${forms}${forms.toUpperCase()}]` : ch.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+    })
+    .join("");
+}
+
+function byQuery(q: Query, query: string): Query {
+  const regex = nameRegex(query);
+  if (/^\d+$/.test(query)) return q.or(`id.eq.${query},name.imatch."${regex}"`);
+  return q.filter("name", "imatch", regex);
+}
+
+const SEVERITIES = ["red", "orange", "pink", "none"];
 
 /**
  * Admin artifacts table (all statuses), newest first. Modes:
  *   ?page=0&size=100&q=&status=&severity=  one table page: { rows, total }
  *   ?ids=1,2,3                              those full artifacts: { items }
  *   ?todo=1                                 ids each batch tool still has to do: { todo }
- * A page is read straight from the database unless it filters by severity
- * or by (accent-insensitive) name, which need every row on the server; the
- * browser only ever receives one page.
+ * Filters and paging run in the database; the browser gets one page.
  */
 export async function GET(request: NextRequest) {
   const denied = requireAdmin(request);
@@ -75,6 +129,8 @@ export async function GET(request: NextRequest) {
 
   const sp = request.nextUrl.searchParams;
   const supabase = getSupabaseAdmin();
+  const select = (columns = SELECT, count = false) =>
+    supabase.from("artifacts").select(columns, count ? { count: "exact" } : undefined) as Query;
   try {
     // ---------------------------------------------------------- full rows
     const idsParam = sp.get("ids");
@@ -85,16 +141,46 @@ export async function GET(request: NextRequest) {
         .filter((n) => Number.isInteger(n) && n > 0)
         .slice(0, MAX_SIZE);
       if (ids.length === 0) return jsonError("Invalid ids", 400);
-      const items = await fetchAll(supabase, (q) => q.in("id", ids));
+      const items = await fetchAll(() => select().in("id", ids), toArtifact);
       return NextResponse.json({ items }, { headers: NO_STORE });
     }
 
     // -------------------------------------------------------- batch todo
     if (sp.has("todo")) {
-      const all = await fetchAll(supabase, (q) => q);
-      const todo = Object.fromEntries(
-        BATCH_TOOLS.map((t) => [t, all.filter(BATCH_NEEDS[t]).map((a) => a.id)]),
-      ) as Record<BatchToolId, number[]>;
+      const id = (r: Row) => r.id!;
+      const [colors, gps, tokenizeRows] = await Promise.all([
+        fetchAll(() => filledText(select("id"), "main_image_url").or(emptyList("colors").join(",")), id),
+        fetchAll(
+          () =>
+            filledText(select("id, artifact_category!inner ( category_id )"), "location")
+              .eq("artifact_category.category_id", CATEGORY_ID.kt)
+              .or(emptyList("coordinates").join(",")),
+          id,
+        ),
+        // Tokenizable rows (light columns); "no keywords or stale" needs the hash, checked here
+        fetchAll(
+          () =>
+            filledText(
+              select("id, name, short_description, keywords_i18n, keywords_hash, artifact_category!inner ( category_id )"),
+              "name",
+              "main_image_url",
+              "short_description",
+              "description",
+            ),
+          (r) => r,
+        ),
+      ]);
+      const tokenize = Array.from(
+        new Set(
+          tokenizeRows
+            .filter((r) => {
+              const keywords_i18n = cleanKeywords(r.keywords_i18n);
+              return !hasKeywords(keywords_i18n) || keywordsStale({ ...r, keywords_i18n });
+            })
+            .map((r) => r.id!),
+        ),
+      );
+      const todo: Record<BatchToolId, number[]> = { colors, gps: Array.from(new Set(gps)), tokenize };
       return NextResponse.json({ todo }, { headers: NO_STORE });
     }
 
@@ -105,35 +191,27 @@ export async function GET(request: NextRequest) {
     const severity = sp.get("severity") || "";
     const query = (sp.get("q") || "").trim();
     if (status && !ARTIFACT_STATUSES.includes(status as never)) return jsonError("Invalid status", 400);
+    if (severity && !SEVERITIES.includes(severity)) return jsonError("Invalid severity", 400);
 
-    const byStatus = (q: Query) => (status ? q.eq("status", status) : q);
-
-    if (!severity && !query) {
-      // Straight from the database: one page of rows plus the count
-      const { data, error, count } = await byStatus(
-        supabase.from("artifacts").select(SELECT, { count: "exact" }),
-      )
-        .order("id", { ascending: false })
-        .range(page * size, page * size + size - 1)
-        .returns<Row[]>();
-      // PGRST103: the page is past the end (rows were removed meanwhile)
-      if (error && error.code !== "PGRST103") throw new Error(error.message);
-      let total = count ?? 0;
-      if (error) {
-        const head = await byStatus(supabase.from("artifacts").select("id", { count: "exact", head: true }));
-        total = head.count ?? 0;
-      }
-      const rows = (error ? [] : data || []).map((r) => toIndexRow(toArtifact(r)));
-      return NextResponse.json({ rows, total }, { headers: NO_STORE });
+    const filtered = (q: Query) => {
+      if (status) q = q.eq("status", status);
+      if (severity) q = bySeverity(q, severity);
+      if (query) q = byQuery(q, query);
+      return q;
+    };
+    const { data, error, count } = await filtered(select(SELECT, true))
+      .order("id", { ascending: false })
+      .range(page * size, page * size + size - 1)
+      .returns<Row[]>();
+    // PGRST103: the page is past the end (rows were removed meanwhile)
+    if (error && error.code !== "PGRST103") throw new Error(error.message);
+    let total = count ?? 0;
+    if (error) {
+      const head = await filtered(supabase.from("artifacts").select(SELECT, { count: "exact", head: true }) as Query);
+      total = head.count ?? 0;
     }
-
-    const q = normalize(query);
-    const matched = (await fetchAll(supabase, byStatus)).filter((a) => {
-      if (severity && (artifactSeverity(a) || "none") !== severity) return false;
-      return !q || String(a.id) === q || normalize(a.name).includes(q);
-    });
-    const rows = matched.slice(page * size, page * size + size).map(toIndexRow);
-    return NextResponse.json({ rows, total: matched.length }, { headers: NO_STORE });
+    const rows = (error ? [] : data || []).map((r) => toIndexRow(toArtifact(r)));
+    return NextResponse.json({ rows, total }, { headers: NO_STORE });
   } catch (err) {
     return jsonError((err as Error).message);
   }
