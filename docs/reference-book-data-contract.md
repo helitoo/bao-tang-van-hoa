@@ -85,7 +85,6 @@ This contract does not ship:
 - a universal Archive.org or multi-source importer;
 - a generic OCR/Tesseract orchestration tool;
 - generic translation or Han-script OCR/transcription;
-- an MCP tool or AI agent for searching reference books;
 - website pages or UI for browsing the reference-book tables.
 
-Those are separate, source- or product-specific phases and must be scoped independently.
+Those are separate, source- or product-specific phases and must be scoped independently. The MCP tool `search_book_pages` (`lib/mcp/bookPages.ts`) reads these tables but never writes to them.
