@@ -19,6 +19,18 @@ npm run lint
 
 Mỗi lần push hoặc merge vào `main` sẽ triển khai lên production (`.github/workflows/deploy.yml`). Không bao giờ push trực tiếp lên `main`. Mọi thay đổi đều đi qua PR.
 
+## Khi sửa một thứ thì phải xem những gì kéo theo
+
+Trước khi sửa một hàm, component, route, bảng, cột, kiểu dữ liệu, biến môi trường, khóa dịch hoặc tool MCP, hãy lập một đồ thị phụ thuộc sơ bộ (không cần công cụ phức tạp):
+
+1. Tìm mọi nơi dùng nó: import, lời gọi, route gọi tới, component render ra, và các file cấu hình liên quan. Dùng tìm kiếm trong repo theo tên, không đoán.
+2. Với dữ liệu: kiểm tra mọi nơi đọc hoặc ghi cột đó, gồm `/admin`, `app/api/*`, `lib/exportData/` (CSV, TXT), `/api/export`, `lib/mcp/` và các trang hiển thị. Nếu đổi schema, thêm migration trong `supabase/migrations/` và kiểm tra RLS còn đúng.
+3. Với giao diện: kiểm tra chuỗi dịch ở cả 6 ngôn ngữ (vi, en, fr, zh, ja, ko), metadata, sitemap và các trang dùng chung component đó.
+4. Với cache: xác định trang nào dùng dữ liệu này, có `revalidate` hay `revalidateTag` nào cần gọi, và việc đó ảnh hưởng bao nhiêu lần ghi ISR.
+5. Với MCP: nếu đổi đầu ra của tool, kiểm tra agent bên ngoài có còn dùng đúng trường (đặc biệt là `url` để trích dẫn) không.
+6. Cập nhật tất cả các nơi này trong cùng một PR. Liệt kê chúng trong mô tả PR, ở phần mô tả ngắn, để helitoo review được mà không cần tự tìm lại.
+7. Nếu danh sách phụ thuộc lớn hơn phạm vi yêu cầu, hoặc sửa xong sẽ ảnh hưởng dữ liệu thật hay người dùng đang dùng, dừng lại và hỏi helitoo trước khi làm tiếp.
+
 ## Mỗi PR
 
 1. Làm việc trên nhánh riêng, mỗi PR chỉ một chủ đề.
