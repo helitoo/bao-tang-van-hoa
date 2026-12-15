@@ -1,24 +1,24 @@
-## Mô tả ngắn
+## Description
 
-<!-- Thay đổi gì, vì sao. 2 đến 5 câu. -->
+<!-- What changed and why, in 2 to 5 sentences. -->
 
-## Sơ đồ use case
+## Use case diagram
 
 ```mermaid
 flowchart LR
-  actor1["Tác nhân"]
+  actor1["Actor"]
   subgraph HAC["Hàm Anh Các"]
     uc1(["Use case"])
   end
   actor1 --> uc1
 ```
 
-## Sơ đồ sequence (end-to-end)
+## Sequence diagram (end to end)
 
 ```mermaid
 sequenceDiagram
-  actor U as Người dùng
-  participant B as Trình duyệt
+  actor U as User
+  participant B as Browser
   participant N as Next.js (Vercel)
   participant S as Supabase
   U->>B: ...
@@ -28,16 +28,16 @@ sequenceDiagram
   N-->>B: ...
 ```
 
-## 4 hạn mức (dưới một nửa mức miễn phí)
+## The four limits (under half of the free quota)
 
-| Chỉ số | Ước lượng | Cách tính | Đạt |
+| Metric | Estimate | How | Pass |
 | --- | --- | --- | --- |
-| Fluid Active CPU (< 2 giờ/tháng) | | | |
-| ISR Writes (< 100K/tháng) | | | |
+| Fluid Active CPU (< 2 h/month) | | | |
+| ISR writes (< 100K/month) | | | |
 | Database storage (< 250 MB) | | | |
 | File storage (< 500 MB) | | | |
 
-## Đã kiểm tra
+## Tested
 
-- [ ] `npm run build` chạy qua
-- [ ] Đã thử trên máy với dữ liệu thật hoặc ghi rõ chưa thử
+- [ ] `npm run build` passes
+- [ ] Tried locally against real data, or says plainly that it was not
