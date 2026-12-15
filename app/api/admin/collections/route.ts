@@ -2,24 +2,51 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { jsonError, NO_STORE, requireAdmin } from "@/lib/adminAuth";
-import type { AdminCollection } from "@/lib/adminTypes";
+import { collectionSeverity, normalize, type AdminCollection } from "@/lib/adminTypes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Every collection, newest first. */
+const MAX_SIZE = 200; // the largest table page (PAGE_SIZES in admin/_components/ui)
+
+/**
+ * Collections, newest first. Modes:
+ *   ?page=0&size=100&q=&severity=  one table page: { rows, total }
+ *   (no page)                      every collection's id + name, for the
+ *                                  artifact editor's checkboxes: { items }
+ */
 export async function GET(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
 
-  const { data, error } = await getSupabaseAdmin()
+  const sp = request.nextUrl.searchParams;
+  const supabase = getSupabaseAdmin();
+
+  if (!sp.has("page")) {
+    const { data, error } = await supabase.from("collections").select("id, name").order("id", { ascending: false });
+    if (error) return jsonError(error.message);
+    return NextResponse.json({ items: data || [] }, { headers: NO_STORE });
+  }
+
+  const page = Math.max(0, Math.floor(Number(sp.get("page")) || 0));
+  const size = Math.min(MAX_SIZE, Math.max(1, Math.floor(Number(sp.get("size")) || 100)));
+  const severity = sp.get("severity") || "";
+  const q = normalize((sp.get("q") || "").trim());
+
+  // A few hundred rows at most (PostgREST max 1000): filtered here, the browser gets one page
+  const { data, error } = await supabase
     .from("collections")
     .select("id, updated_at, name, description")
     .order("id", { ascending: false })
     .returns<AdminCollection[]>();
   if (error) return jsonError(error.message);
 
-  return NextResponse.json({ items: data || [] }, { headers: NO_STORE });
+  const matched = (data || []).filter((c) => {
+    if (severity && (collectionSeverity(c) || "none") !== severity) return false;
+    return !q || String(c.id) === q || normalize(c.name).includes(q);
+  });
+  const rows = matched.slice(page * size, page * size + size);
+  return NextResponse.json({ rows, total: matched.length }, { headers: NO_STORE });
 }
 
 /** Create (no id) or update one collection. */

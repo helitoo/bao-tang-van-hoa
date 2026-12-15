@@ -2,7 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { jsonError, NO_STORE, requireAdmin } from "@/lib/adminAuth";
-import { ARTIFACT_STATUSES, cleanKeywords, toIndexRow, type AdminArtifact } from "@/lib/adminTypes";
+import {
+  ARTIFACT_STATUSES,
+  artifactSeverity,
+  BATCH_NEEDS,
+  BATCH_TOOLS,
+  cleanKeywords,
+  normalize,
+  toIndexRow,
+  type AdminArtifact,
+  type BatchToolId,
+} from "@/lib/adminTypes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,51 +31,112 @@ type Row = Omit<AdminArtifact, "category_ids" | "collection_ids"> & {
   artifact_collection: { collection_id: number }[] | null;
 };
 
-const MAX_IDS = 200; // the largest table page
+const MAX_SIZE = 200; // the largest table page (PAGE_SIZES in admin/_components/ui)
+
+type Supabase = ReturnType<typeof getSupabaseAdmin>;
+type Query = ReturnType<ReturnType<Supabase["from"]>["select"]>;
+
+const toArtifact = ({ artifact_category, artifact_collection, ...rest }: Row): AdminArtifact & { id: number } => ({
+  ...rest,
+  id: rest.id!,
+  coordinates: rest.coordinates?.map(Number) ?? null,
+  keywords_i18n: cleanKeywords(rest.keywords_i18n),
+  category_ids: (artifact_category || []).map((c) => c.category_id),
+  collection_ids: (artifact_collection || []).map((c) => c.collection_id),
+});
+
+/** Every matching artifact, newest first, read PAGE rows at a time. */
+async function fetchAll(supabase: Supabase, filter: (q: Query) => Query) {
+  const items: (AdminArtifact & { id: number })[] = [];
+  for (let from = 0; from < 100 * PAGE; from += PAGE) {
+    const { data, error } = await filter(supabase.from("artifacts").select(SELECT))
+      .order("id", { ascending: false })
+      .range(from, from + PAGE - 1)
+      .returns<Row[]>();
+    if (error) throw new Error(error.message);
+    items.push(...(data || []).map(toArtifact));
+    if (!data || data.length < PAGE) break;
+  }
+  return items;
+}
 
 /**
- * Default: the light index of every artifact (all statuses), newest first,
- * for the admin table and batch tools.
- * ?ids=1,2,3: those full artifacts (opened in the editor or a batch run).
+ * Admin artifacts table (all statuses), newest first. Modes:
+ *   ?page=0&size=100&q=&status=&severity=  one table page: { rows, total }
+ *   ?ids=1,2,3                              those full artifacts: { items }
+ *   ?todo=1                                 ids each batch tool still has to do: { todo }
+ * A page is read straight from the database unless it filters by severity
+ * or by (accent-insensitive) name, which need every row on the server; the
+ * browser only ever receives one page.
  */
 export async function GET(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
 
-  const idsParam = request.nextUrl.searchParams.get("ids");
-  const ids = (idsParam || "")
-    .split(",")
-    .map(Number)
-    .filter((n) => Number.isInteger(n) && n > 0)
-    .slice(0, MAX_IDS);
-  if (idsParam !== null && ids.length === 0) return jsonError("Invalid ids", 400);
-
+  const sp = request.nextUrl.searchParams;
   const supabase = getSupabaseAdmin();
-  const items: AdminArtifact[] = [];
-  for (let from = 0; from < 100 * PAGE; from += PAGE) {
-    let q = supabase.from("artifacts").select(SELECT);
-    if (ids.length > 0) q = q.in("id", ids);
-    const { data, error } = await q
-      .order("id", { ascending: false })
-      .range(from, from + PAGE - 1)
-      .returns<Row[]>();
-    if (error) return jsonError(error.message);
-
-    for (const { artifact_category, artifact_collection, ...rest } of data || []) {
-      items.push({
-        ...rest,
-        coordinates: rest.coordinates?.map(Number) ?? null,
-        keywords_i18n: cleanKeywords(rest.keywords_i18n),
-        category_ids: (artifact_category || []).map((c) => c.category_id),
-        collection_ids: (artifact_collection || []).map((c) => c.collection_id),
-      });
+  try {
+    // ---------------------------------------------------------- full rows
+    const idsParam = sp.get("ids");
+    if (idsParam !== null) {
+      const ids = idsParam
+        .split(",")
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && n > 0)
+        .slice(0, MAX_SIZE);
+      if (ids.length === 0) return jsonError("Invalid ids", 400);
+      const items = await fetchAll(supabase, (q) => q.in("id", ids));
+      return NextResponse.json({ items }, { headers: NO_STORE });
     }
-    if (!data || data.length < PAGE) break;
-  }
 
-  if (ids.length > 0) return NextResponse.json({ items }, { headers: NO_STORE });
-  const index = items.map((a) => toIndexRow(a as AdminArtifact & { id: number }));
-  return NextResponse.json({ index }, { headers: NO_STORE });
+    // -------------------------------------------------------- batch todo
+    if (sp.has("todo")) {
+      const all = await fetchAll(supabase, (q) => q);
+      const todo = Object.fromEntries(
+        BATCH_TOOLS.map((t) => [t, all.filter(BATCH_NEEDS[t]).map((a) => a.id)]),
+      ) as Record<BatchToolId, number[]>;
+      return NextResponse.json({ todo }, { headers: NO_STORE });
+    }
+
+    // -------------------------------------------------------- table page
+    const page = Math.max(0, Math.floor(Number(sp.get("page")) || 0));
+    const size = Math.min(MAX_SIZE, Math.max(1, Math.floor(Number(sp.get("size")) || 100)));
+    const status = sp.get("status") || "";
+    const severity = sp.get("severity") || "";
+    const query = (sp.get("q") || "").trim();
+    if (status && !ARTIFACT_STATUSES.includes(status as never)) return jsonError("Invalid status", 400);
+
+    const byStatus = (q: Query) => (status ? q.eq("status", status) : q);
+
+    if (!severity && !query) {
+      // Straight from the database: one page of rows plus the count
+      const { data, error, count } = await byStatus(
+        supabase.from("artifacts").select(SELECT, { count: "exact" }),
+      )
+        .order("id", { ascending: false })
+        .range(page * size, page * size + size - 1)
+        .returns<Row[]>();
+      // PGRST103: the page is past the end (rows were removed meanwhile)
+      if (error && error.code !== "PGRST103") throw new Error(error.message);
+      let total = count ?? 0;
+      if (error) {
+        const head = await byStatus(supabase.from("artifacts").select("id", { count: "exact", head: true }));
+        total = head.count ?? 0;
+      }
+      const rows = (error ? [] : data || []).map((r) => toIndexRow(toArtifact(r)));
+      return NextResponse.json({ rows, total }, { headers: NO_STORE });
+    }
+
+    const q = normalize(query);
+    const matched = (await fetchAll(supabase, byStatus)).filter((a) => {
+      if (severity && (artifactSeverity(a) || "none") !== severity) return false;
+      return !q || String(a.id) === q || normalize(a.name).includes(q);
+    });
+    const rows = matched.slice(page * size, page * size + size).map(toIndexRow);
+    return NextResponse.json({ rows, total: matched.length }, { headers: NO_STORE });
+  } catch (err) {
+    return jsonError((err as Error).message);
+  }
 }
 
 // ------------------------------------------------------------------ save

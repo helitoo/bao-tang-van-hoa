@@ -14,7 +14,6 @@ import {
   type AdminArtifact,
   type AdminArtifactIndexRow,
   type KeywordMap,
-  type AdminCollection,
   type ArtifactStatus,
 } from "@/lib/adminTypes";
 
@@ -38,9 +37,12 @@ import {
   Pager,
   Thumb,
   Toolbar,
-  usePaging,
+  useServerPaging,
   type Column,
 } from "../_components/ui";
+
+/** The collections list only needs id + name (sidebar checkboxes). */
+type CollectionOption = { id: number; name: string | null };
 
 // Form state: arrays / coordinates edited as plain text
 type Form = {
@@ -196,14 +198,20 @@ const STATUS_BADGE: Record<ArtifactStatus, string> = {
 export default function ArtifactsAdminPage() {
   const fetchJson = useAdminFetch();
   const { markChanged } = usePublish();
-  // Light rows for the table; a full artifact is loaded when it is opened
-  const [index, setIndex] = useState<AdminArtifactIndexRow[]>([]);
   const [opening, setOpening] = useState<number | null>(null);
-  const [collections, setCollections] = useState<AdminCollection[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [collections, setCollections] = useState<CollectionOption[]>([]);
   const [query, setQuery] = useState("");
   const [severity, setSeverity] = useState("");
   const [status, setStatus] = useState("");
+  // One page of light rows, paged by the server; a full artifact is loaded when opened
+  const { rows, setRows, loading, unfiltered, reload, resetPage, pager } = useServerPaging<AdminArtifactIndexRow>(
+    fetchJson,
+    "/api/admin/artifacts",
+    { q: query, status, severity },
+  );
+  // Count of every artifact, known whenever no filter is set
+  const [allTotal, setAllTotal] = useState(0);
+  if (unfiltered && !loading && pager.total !== allTotal) setAllTotal(pager.total);
   const [busy, setBusy] = useState(false);
   const editor = useEditor<Form>("artifact");
   // Dialog tools: they only fill the form, Submit saves
@@ -223,36 +231,11 @@ export default function ArtifactsAdminPage() {
     }
   }
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [a, c] = await Promise.all([
-        fetchJson<{ index: AdminArtifactIndexRow[] }>("/api/admin/artifacts"),
-        fetchJson<{ items: AdminCollection[] }>("/api/admin/collections"),
-      ]);
-      setIndex(a.index);
-      setCollections(c.items);
-    } catch (err) {
-      toast.error((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, [fetchJson]);
-
   useEffect(() => {
-    load();
-  }, [load]);
-
-  const filtered = useMemo(() => {
-    const q = normalize(query.trim());
-    return index.filter((a) => {
-      if (status && a.status !== status) return false;
-      if (severity && (a.severity || "none") !== severity) return false;
-      if (!q) return true;
-      return String(a.id) === q || normalize(a.name).includes(q);
-    });
-  }, [index, query, severity, status]);
-  const { rows: pageRows, reset: resetPage, ...pager } = usePaging(filtered);
+    fetchJson<{ items: CollectionOption[] }>("/api/admin/collections")
+      .then((c) => setCollections(c.items))
+      .catch((err) => toast.error((err as Error).message));
+  }, [fetchJson]);
 
   const columns: Column<AdminArtifactIndexRow>[] = [
     { header: "ID", className: "w-14 tabular-nums text-slate-500", cell: (a) => a.id },
@@ -272,11 +255,10 @@ export default function ArtifactsAdminPage() {
     },
   ];
 
+  /** Updates a row shown on this page (other pages are fetched fresh anyway). */
   const putRow = useCallback((row: AdminArtifactIndexRow) => {
-    setIndex((prev) =>
-      prev.some((a) => a.id === row.id) ? prev.map((a) => (a.id === row.id ? row : a)) : [row, ...prev],
-    );
-  }, []);
+    setRows((prev) => prev.map((a) => (a.id === row.id ? row : a)));
+  }, [setRows]);
 
   /** One full artifact, fresh from the database (also refreshes its table row). */
   const loadFull = useCallback(
@@ -330,7 +312,8 @@ export default function ArtifactsAdminPage() {
         "/api/admin/artifacts",
         { method: "POST", body: JSON.stringify({ ...payload, force }) },
       );
-      putRow(toIndexRow({ ...payload, id, updated_at }));
+      if (payload.id === null) reload(); // the new artifact goes to the top of page 1
+      else putRow(toIndexRow({ ...payload, id, updated_at }));
       editor.finish();
       markChanged();
       toast.success(payload.id === null ? `Created artifact #${id}` : `Saved artifact #${id}`);
@@ -372,8 +355,8 @@ export default function ArtifactsAdminPage() {
           setSeverity(v);
           resetPage();
         }}
-        count={filtered.length}
-        total={index.length}
+        count={pager.total}
+        total={allTotal}
         onCreate={() => editor.open("new", EMPTY)}
       >
         <select
@@ -394,7 +377,7 @@ export default function ArtifactsAdminPage() {
       <Pager {...pager} />
       <AdminTable
         key={`${pager.page}-${pager.size}`}
-        rows={pageRows}
+        rows={rows}
         columns={columns}
         rowKey={(a) => a.id ?? "new"}
         severity={(a) => a.severity}
@@ -405,7 +388,7 @@ export default function ArtifactsAdminPage() {
       </div>
 
       <aside className="shrink-0 lg:w-72">
-        <BatchTools index={index} onSaved={putRow} />
+        <BatchTools onSaved={putRow} onDone={reload} />
       </aside>
 
       {d && (
@@ -598,7 +581,7 @@ function RelationSidebar({
 }: {
   categoryIds: number[];
   collectionIds: number[];
-  collections: AdminCollection[];
+  collections: CollectionOption[];
   onCategories: (ids: number[]) => void;
   onCollections: (ids: number[]) => void;
 }) {

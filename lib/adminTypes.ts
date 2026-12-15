@@ -180,3 +180,12 @@ export function toIndexRow(a: AdminArtifact & { id: number }): AdminArtifactInde
     todo: BATCH_TOOLS.filter((t) => BATCH_NEEDS[t](a)),
   };
 }
+
+/** Lowercase, accents removed: "Đồng" -> "dong" (admin table search). */
+export function normalize(s: string | null | undefined) {
+  return (s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase();
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
 import {
@@ -40,11 +40,13 @@ const TOOLS: Record<ToolId, { title: string; scope: string }> = {
 };
 
 export default function BatchTools({
-  index,
   onSaved,
+  onDone,
 }: {
-  index: AdminArtifactIndexRow[];
+  /** A row changed (the table updates it if shown) */
   onSaved: (row: AdminArtifactIndexRow) => void;
+  /** A run ended: the table reloads its page */
+  onDone: () => void;
 }) {
   const fetchJson = useAdminFetch();
   const { publish } = usePublish();
@@ -56,12 +58,21 @@ export default function BatchTools({
   const stop = useRef(false);
   const logBox = useRef<HTMLDivElement>(null);
 
-  const counts = useMemo(
+  // Ids each tool still has to do, computed by the server (the browser never loads every row)
+  const [todo, setTodo] = useState<Record<ToolId, number[]> | null>(null);
+  const loadTodo = useCallback(
     () =>
-      Object.fromEntries(
-        BATCH_TOOLS.map((t) => [t, index.filter((r) => r.todo.includes(t)).length]),
-      ) as Record<ToolId, number>,
-    [index],
+      fetchJson<{ todo: Record<ToolId, number[]> }>("/api/admin/artifacts?todo=1")
+        .then((r) => setTodo(r.todo))
+        .catch((err) => toast.error(`Batch tools: ${(err as Error).message}`)),
+    [fetchJson],
+  );
+  useEffect(() => {
+    void loadTodo();
+  }, [loadTodo]);
+  const counts = useMemo(
+    () => Object.fromEntries(BATCH_TOOLS.map((t) => [t, todo?.[t].length ?? 0])) as Record<ToolId, number>,
+    [todo],
   );
 
   useEffect(() => onTranslatorStatus(setModelStatus), []);
@@ -94,7 +105,7 @@ export default function BatchTools({
   }
 
   async function run(tool: ToolId) {
-    const ids = index.filter((r) => r.todo.includes(tool)).map((r) => r.id);
+    const ids = todo?.[tool] ?? [];
     if (ids.length === 0) return;
     stop.current = false;
     setRunning(tool);
@@ -148,6 +159,8 @@ export default function BatchTools({
     }
 
     if (ok > 0) await publish();
+    await loadTodo();
+    onDone();
     add(`✔ Done: ${ok} saved`);
     toast.success(`${TOOLS[tool].title}: ${ok} saved`);
     setCurrent(null);
@@ -165,7 +178,7 @@ export default function BatchTools({
         <div key={t} className="rounded border border-slate-200 bg-white p-2">
           <div className="flex items-center gap-2">
             <span className="font-medium">{TOOLS[t].title}</span>
-            <span className="ml-auto tabular-nums text-slate-500">{counts[t]} to do</span>
+            <span className="ml-auto tabular-nums text-slate-500">{todo ? `${counts[t]} to do` : "…"}</span>
           </div>
           <div className="mb-1.5 text-[11px] text-slate-400">{TOOLS[t].scope}</div>
           {running === t ? (
