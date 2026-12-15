@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { createPortal } from "react-dom";
 import type { Severity } from "@/lib/adminTypes";
 import { getImgUrl, getSourceImgUrl } from "@/lib/imgProcessor";
@@ -99,25 +100,78 @@ export function ImagePopup({ url, onClose }: { url: string; onClose: () => void 
 export const PAGE_SIZES = [50, 100, 200];
 
 /** Client-side paging; call `reset()` whenever filters change. */
-export function usePaging<T>(rows: T[], initialSize = 100) {
+/**
+ * One table page at a time from an admin API: GET url?page=&size=&<filters>
+ * answers { rows, total }. The text filter `q` waits for a typing pause.
+ */
+export function useServerPaging<T>(
+  fetchJson: <R>(url: string) => Promise<R>,
+  url: string,
+  filters: Record<string, string>,
+  initialSize = 100,
+) {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(initialSize);
-  const pageCount = Math.max(1, Math.ceil(rows.length / size));
-  const current = Math.min(page, pageCount - 1);
+  const [rows, setRows] = useState<T[]>([]);
+  const [total, setTotal] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setQ((filters.q || "").trim()), 300);
+    return () => clearTimeout(t);
+  }, [filters.q]);
+  const params = new URLSearchParams(
+    Object.entries({ ...filters, q }).filter(([, v]) => v) as [string, string][],
+  ).toString();
+
+  // Loading until the answer for the current request has arrived
+  const key = `${page}|${size}|${params}|${reloadKey}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const loading = loadedKey !== key;
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchJson<{ rows: T[]; total: number }>(`${url}?page=${page}&size=${size}${params ? `&${params}` : ""}`)
+      .then((r) => {
+        if (cancelled) return;
+        const lastPage = Math.max(0, Math.ceil(r.total / size) - 1);
+        // Rows were removed meanwhile: go to the last page that exists
+        if (page > lastPage) return setPage(lastPage);
+        setRows(r.rows);
+        setTotal(r.total);
+      })
+      .catch((err) => !cancelled && toast.error((err as Error).message))
+      .finally(() => !cancelled && setLoadedKey(key));
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchJson, url, page, size, params, key]);
+
   return {
-    rows: rows.slice(current * size, (current + 1) * size),
-    page: current,
-    pageCount,
-    size,
-    total: rows.length,
-    setPage,
-    setSize: (s: number) => {
-      setSize(s);
-      setPage(0);
+    rows,
+    setRows,
+    loading,
+    /** The shown page has no filter: its total counts every row */
+    unfiltered: params === "",
+    /** Fetch the current page again */
+    reload: useCallback(() => setReloadKey((k) => k + 1), []),
+    resetPage: () => setPage(0),
+    pager: {
+      page,
+      pageCount: Math.max(1, Math.ceil(total / size)),
+      size,
+      total,
+      setPage,
+      setSize: (n: number) => {
+        setSize(n);
+        setPage(0);
+      },
     },
-    reset: () => setPage(0),
   };
 }
+
+type PagerProps = ReturnType<typeof useServerPaging>["pager"];
 
 export function Pager({
   page,
@@ -126,7 +180,7 @@ export function Pager({
   total,
   setPage,
   setSize,
-}: Omit<ReturnType<typeof usePaging>, "rows" | "reset">) {
+}: PagerProps) {
   const btn = "rounded border border-slate-300 bg-white px-2 py-0.5 disabled:opacity-40 hover:bg-slate-100";
   const from = total === 0 ? 0 : page * size + 1;
   const to = Math.min(total, (page + 1) * size);
@@ -170,13 +224,8 @@ export function Pager({
 }
 
 /** Lowercase, no Vietnamese diacritics — for client-side search. */
-export function normalize(s: string | null | undefined) {
-  return (s || "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/gi, "d")
-    .toLowerCase();
-}
+// Shared with the server (admin table search)
+export { normalize } from "@/lib/adminTypes";
 
 const ROW_CLASS: Record<Exclude<Severity, null> | "none", string> = {
   red: "bg-red-100 hover:bg-red-200",

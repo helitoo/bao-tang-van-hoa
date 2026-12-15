@@ -1,67 +1,55 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
-import { hasKeywords, type AdminArtifact } from "@/lib/adminTypes";
-
-import { isConflict, useAdminFetch } from "./AdminGate";
-import { Thumb } from "./ui";
 import {
-  canGeocode,
-  generateColors,
-  generateGps,
-  canTokenize,
-  generateKeywords,
-  keywordsStale,
-  onTranslatorStatus,
-} from "./tools";
+  BATCH_NEEDS,
+  BATCH_TOOLS,
+  toIndexRow,
+  type AdminArtifact,
+  type AdminArtifactIndexRow,
+  type BatchToolId,
+} from "@/lib/adminTypes";
+
+import { isConflict, useAdminFetch, usePublish } from "./AdminGate";
+import { Thumb } from "./ui";
+import { generateColors, generateGps, generateKeywords, onTranslatorStatus } from "./tools";
 
 /**
  * Sidebar of the artifacts page: fills the missing data of every artifact
  * that lacks it. Each result is saved right away (no Submit), one artifact at
- * a time, so stopping keeps what is done and a new run skips it.
+ * a time, so stopping keeps what is done and a new run skips it. Full rows
+ * are loaded CHUNK at a time; the public site is refreshed once at the end.
  */
-type ToolId = "colors" | "gps" | "tokenize";
+type ToolId = BatchToolId;
 type Patch = Partial<
   Pick<AdminArtifact, "colors" | "coordinates" | "keywords_i18n" | "keywords_hash" | "updated_at">
 >;
 
-const isEmpty = (v: unknown[] | null | undefined) => !v || v.length === 0;
+const CHUNK = 50;
 
-const TOOLS: Record<
-  ToolId,
-  {
-    title: string;
-    scope: string;
-    needs: (a: AdminArtifact) => boolean;
-  }
-> = {
-  colors: {
-    title: "Generate colors",
-    scope: "Has an image, no colors",
-    needs: (a) => !!a.main_image_url?.trim() && isEmpty(a.colors),
-  },
-  gps: {
-    title: "Generate GPS",
-    scope: "Architecture + has a location, no coordinates",
-    needs: (a) => canGeocode(a.category_ids, a.location) && isEmpty(a.coordinates),
-  },
+// Which artifacts need a tool: BATCH_NEEDS in lib/adminTypes (computed by the server into index.todo)
+const TOOLS: Record<ToolId, { title: string; scope: string }> = {
+  colors: { title: "Generate colors", scope: "Has an image, no colors" },
+  gps: { title: "Generate GPS", scope: "Architecture + has a location, no coordinates" },
   tokenize: {
     title: "Tokenize",
     scope: "Has image, name, category, description + short description; no keywords, or name / short description changed",
-    needs: (a) => canTokenize(a) && (!hasKeywords(a.keywords_i18n) || keywordsStale(a)),
   },
 };
 
 export default function BatchTools({
-  items,
   onSaved,
+  onDone,
 }: {
-  items: AdminArtifact[];
-  onSaved: (id: number, patch: Patch) => void;
+  /** A row changed (the table updates it if shown) */
+  onSaved: (row: AdminArtifactIndexRow) => void;
+  /** A run ended: the table reloads its page */
+  onDone: () => void;
 }) {
   const fetchJson = useAdminFetch();
+  const { publish } = usePublish();
   const [running, setRunning] = useState<ToolId | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0, ok: 0 });
   const [current, setCurrent] = useState<AdminArtifact | null>(null);
@@ -70,12 +58,21 @@ export default function BatchTools({
   const stop = useRef(false);
   const logBox = useRef<HTMLDivElement>(null);
 
-  const counts = useMemo(
+  // Ids each tool still has to do, computed by the server (the browser never loads every row)
+  const [todo, setTodo] = useState<Record<ToolId, number[]> | null>(null);
+  const loadTodo = useCallback(
     () =>
-      Object.fromEntries(
-        (Object.keys(TOOLS) as ToolId[]).map((t) => [t, items.filter(TOOLS[t].needs).length]),
-      ) as Record<ToolId, number>,
-    [items],
+      fetchJson<{ todo: Record<ToolId, number[]> }>("/api/admin/artifacts?todo=1")
+        .then((r) => setTodo(r.todo))
+        .catch((err) => toast.error(`Batch tools: ${(err as Error).message}`)),
+    [fetchJson],
+  );
+  useEffect(() => {
+    void loadTodo();
+  }, [loadTodo]);
+  const counts = useMemo(
+    () => Object.fromEntries(BATCH_TOOLS.map((t) => [t, todo?.[t].length ?? 0])) as Record<ToolId, number>,
+    [todo],
   );
 
   useEffect(() => onTranslatorStatus(setModelStatus), []);
@@ -108,49 +105,62 @@ export default function BatchTools({
   }
 
   async function run(tool: ToolId) {
-    const list = items.filter(TOOLS[tool].needs);
-    if (list.length === 0) return;
+    const ids = todo?.[tool] ?? [];
+    if (ids.length === 0) return;
     stop.current = false;
     setRunning(tool);
-    setLog([`▶ ${TOOLS[tool].title}: ${list.length} artifacts`]);
-    setProgress({ done: 0, total: list.length, ok: 0 });
+    setLog([`▶ ${TOOLS[tool].title}: ${ids.length} artifacts`]);
+    setProgress({ done: 0, total: ids.length, ok: 0 });
     const add = (line: string) => setLog((l) => [...l.slice(-300), line]);
 
     let ok = 0;
-    for (let i = 0; i < list.length; i++) {
-      if (stop.current) {
-        add("■ Stopped");
+    let done = 0;
+    outer: for (let start = 0; start < ids.length; start += CHUNK) {
+      let chunk: AdminArtifact[];
+      try {
+        const chunkIds = ids.slice(start, start + CHUNK);
+        const { items } = await fetchJson<{ items: AdminArtifact[] }>(`/api/admin/artifacts?ids=${chunkIds.join(",")}`);
+        const byId = new Map(items.map((a) => [a.id, a]));
+        chunk = chunkIds.flatMap((id) => byId.get(id) ?? []);
+      } catch (err) {
+        add(`✗ Loading artifacts failed: ${(err as Error).message}`);
         break;
       }
-      const a = list[i];
-      setCurrent(a);
-      try {
-        const result = await compute(tool, a);
-        if (!result) {
-          add(`#${a.id} ${a.name}: no result`);
-        } else {
-          // updated_at = the version this list loaded: skipped if someone changed the row since
-          const { updated_at } = await fetchJson<{ updated_at: string }>("/api/admin/artifacts/fields", {
-            method: "PATCH",
-            body: JSON.stringify({ id: a.id, updated_at: a.updated_at, ...result.patch }),
-          });
-          onSaved(a.id!, { ...result.patch, updated_at });
-          ok++;
-          add(`#${a.id} ${a.name}: ${result.note}`);
+      for (const a of chunk) {
+        if (stop.current) {
+          add("■ Stopped");
+          break outer;
         }
-      } catch (err) {
-        add(`#${a.id} ${a.name}: ${isConflict(err) ? "skipped, " : "✗ "}${(err as Error).message}`);
+        setCurrent(a);
+        try {
+          // The index may be older than the row: skip work someone already did
+          const result = BATCH_NEEDS[tool](a) ? await compute(tool, a) : undefined;
+          if (result === undefined) {
+            onSaved(toIndexRow({ ...a, id: a.id! }));
+            add(`#${a.id} ${a.name}: already done`);
+          } else if (!result) {
+            add(`#${a.id} ${a.name}: no result`);
+          } else {
+            // updated_at = the version just loaded: skipped if someone changed the row since
+            const { updated_at } = await fetchJson<{ updated_at: string }>("/api/admin/artifacts/fields", {
+              method: "PATCH",
+              body: JSON.stringify({ id: a.id, updated_at: a.updated_at, ...result.patch }),
+            });
+            onSaved(toIndexRow({ ...a, ...result.patch, updated_at, id: a.id! }));
+            ok++;
+            add(`#${a.id} ${a.name}: ${result.note}`);
+          }
+        } catch (err) {
+          add(`#${a.id} ${a.name}: ${isConflict(err) ? "skipped, " : "✗ "}${(err as Error).message}`);
+        }
+        done++;
+        setProgress({ done, total: ids.length, ok });
       }
-      setProgress({ done: i + 1, total: list.length, ok });
     }
 
-    if (ok > 0) {
-      try {
-        await fetchJson("/api/admin/revalidate", { method: "POST" });
-      } catch (err) {
-        toast.error(`Saved, but refreshing the public cache failed: ${(err as Error).message}`);
-      }
-    }
+    if (ok > 0) await publish();
+    await loadTodo();
+    onDone();
     add(`✔ Done: ${ok} saved`);
     toast.success(`${TOOLS[tool].title}: ${ok} saved`);
     setCurrent(null);
@@ -164,11 +174,11 @@ export default function BatchTools({
       <h3 className="font-semibold">Batch tools</h3>
       <p className="text-[11px] text-slate-500">Fills artifacts that lack the data. Results are saved immediately.</p>
 
-      {(Object.keys(TOOLS) as ToolId[]).map((t) => (
+      {BATCH_TOOLS.map((t) => (
         <div key={t} className="rounded border border-slate-200 bg-white p-2">
           <div className="flex items-center gap-2">
             <span className="font-medium">{TOOLS[t].title}</span>
-            <span className="ml-auto tabular-nums text-slate-500">{counts[t]} to do</span>
+            <span className="ml-auto tabular-nums text-slate-500">{todo ? `${counts[t]} to do` : "…"}</span>
           </div>
           <div className="mb-1.5 text-[11px] text-slate-400">{TOOLS[t].scope}</div>
           {running === t ? (

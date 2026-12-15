@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ToastContainer } from "react-toastify";
+import { ToastContainer, toast } from "react-toastify";
 
 /**
  * Login wall for every /admin page. The token lives in sessionStorage, so the
@@ -35,6 +35,21 @@ export function confirmOverwrite(what: string) {
   );
 }
 const AdminContext = createContext<FetchJson | null>(null);
+
+/**
+ * Saves do not refresh the public site: each refresh re-renders and re-caches
+ * every page (Vercel ISR writes). Edits are counted here and published
+ * together with one call. The count survives reloads (localStorage).
+ */
+const UNPUBLISHED_KEY = "admin-unpublished";
+type Publish = { pending: number; markChanged: () => void; publish: () => Promise<void> };
+const PublishContext = createContext<Publish | null>(null);
+
+export function usePublish(): Publish {
+  const ctx = useContext(PublishContext);
+  if (!ctx) throw new Error("usePublish must be used inside <AdminGate>");
+  return ctx;
+}
 
 /** fetch() for /api/admin/*: adds the token, throws the API error message. */
 export function useAdminFetch(): FetchJson {
@@ -98,6 +113,48 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     [token, logout],
   );
 
+  const [pending, setPending] = useState(0);
+  const [publishing, setPublishing] = useState(false);
+  useEffect(() => {
+    try {
+      setPending(Number(localStorage.getItem(UNPUBLISHED_KEY)) || 0);
+    } catch {}
+  }, []);
+  const savePending = useCallback((n: number | ((n: number) => number)) => {
+    setPending((prev) => {
+      const next = typeof n === "function" ? n(prev) : n;
+      try {
+        if (next > 0) localStorage.setItem(UNPUBLISHED_KEY, String(next));
+        else localStorage.removeItem(UNPUBLISHED_KEY);
+      } catch {}
+      return next;
+    });
+  }, []);
+  const markChanged = useCallback(() => savePending((n) => n + 1), [savePending]);
+  const publish = useCallback(async () => {
+    setPublishing(true);
+    try {
+      await fetchJson("/api/admin/revalidate", { method: "POST" });
+      savePending(0);
+      toast.success("Published: the public site shows the changes");
+    } catch (err) {
+      toast.error(`Publishing failed: ${(err as Error).message}`);
+    } finally {
+      setPublishing(false);
+    }
+  }, [fetchJson, savePending]);
+
+  // Leaving with unpublished edits: the site would show them only after the daily refresh
+  useEffect(() => {
+    if (pending === 0) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pending]);
+
   if (state === "checking") {
     return <div className="p-8 text-slate-500">Loading…</div>;
   }
@@ -123,6 +180,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
 
   return (
     <AdminContext.Provider value={fetchJson}>
+    <PublishContext.Provider value={{ pending, markChanged, publish }}>
       <header className="sticky top-0 z-30 flex items-center gap-1 border-b border-slate-200 bg-white px-3 py-1.5">
         <span className="mr-3 font-semibold">Admin</span>
         {tabs.map((t) => (
@@ -139,14 +197,25 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
           </Link>
         ))}
         <button
+          onClick={publish}
+          disabled={pending === 0 || publishing}
+          title="Refresh the public site once with every saved edit"
+          className={`ml-auto rounded px-2.5 py-1 font-medium ${
+            pending > 0 ? "bg-amber-500 text-white hover:bg-amber-600" : "text-slate-400"
+          } disabled:cursor-default`}
+        >
+          {publishing ? "Publishing…" : pending > 0 ? `Publish ${pending} change${pending > 1 ? "s" : ""}` : "Published"}
+        </button>
+        <button
           onClick={logout}
-          className="ml-auto rounded px-2.5 py-1 text-slate-600 hover:bg-slate-100"
+          className="rounded px-2.5 py-1 text-slate-600 hover:bg-slate-100"
         >
           Log out
         </button>
       </header>
       <main className="p-3">{children}</main>
       <ToastContainer position="bottom-right" autoClose={2500} hideProgressBar />
+    </PublishContext.Provider>
     </AdminContext.Provider>
   );
 }

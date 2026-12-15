@@ -33,8 +33,8 @@ Supabase ──(pages of 400 rows)──> Data Cache (1 h, tagged) ──> serve
 
 | Layer                                 | Scope                       | Lifetime               | Purpose                                                                                                                                                                                   |
 | ------------------------------------- | --------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js Data Cache (`unstable_cache`) | All requests, all instances | 1 hour, or on demand   | One entry per 400-row page (an entry is limited to 2 MB). Supabase is queried a few times per hour at most.                                                                               |
-| ISR (`revalidate = 3600`)             | Rendered HTML per locale    | 1 hour                 | Home, collection, map, download and artifact pages are served as static HTML. Artifact and collection pages render on first visit. `/search` stays dynamic because it depends on the URL. |
+| Next.js Data Cache (`unstable_cache`) | All requests, all instances | 1 day, or on demand    | One entry per 400-row page (an entry is limited to 2 MB). Supabase is queried about once a day, plus once per publish.                                                                    |
+| ISR (`revalidate = 86400`)            | Rendered HTML per locale    | 1 day, or on demand    | Home, collection, map, download and artifact pages are served as static HTML. Artifact and collection pages render on first visit. `/search` stays dynamic because it depends on the URL. |
 | React `cache()`                       | One render                  | One request            | Layout, page and `generateMetadata` share a single fetch.                                                                                                                                 |
 | Stable array + search index           | Server instance memory      | Until the data changes | `fetchArtifactsServer` returns the same array while the content fingerprint is unchanged, so the search index is built only once (first search ~180 ms, then ~20 ms).                     |
 | Last-known-good copy                  | Server instance memory      | Until the next success | Served if Supabase is unreachable.                                                                                                                                                        |
@@ -46,7 +46,9 @@ curl -X POST https://<site>/api/revalidate -H "Authorization: Bearer $REVALIDATE
 # only one dataset: ...?tag=artifacts  or  ?tag=collections
 ```
 
-This can also be set up as a Supabase Database Webhook on the artifact, collection and junction tables. Without it, data refreshes on its own within an hour.
+This can also be set up as a Supabase Database Webhook on the artifact, collection and junction tables. Without it, data refreshes on its own within a day.
+
+Saves in `/admin` do not refresh the site one by one: each refresh re-renders and re-caches every page (Vercel ISR writes and CPU). Saved edits are counted, and the **Publish** button in the admin header refreshes the site once for all of them. Batch tools publish once when a run ends. Card links (`ArtifactCard`, `CollectionCard`) use `prefetch={false}` for the same reason: prefetching every visible card renders pages nobody opened.
 
 **4. What each page sends to the browser**
 

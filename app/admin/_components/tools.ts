@@ -1,14 +1,9 @@
 "use client";
 
-import {
-  hasKeywords,
-  keywordsHash,
-  keywordsSource,
-  KEYWORD_LOCALES,
-  type AdminArtifact,
-  type KeywordMap,
-} from "@/lib/adminTypes";
-import { CATEGORY_ID } from "@/lib/consts/categories";
+import { keywordsHash, keywordsSource, KEYWORD_LOCALES, type KeywordMap } from "@/lib/adminTypes";
+
+// Pure checks live in lib/adminTypes (the server uses them too)
+export { canGeocode, canTokenize, keywordsStale, tokenizeMissing } from "@/lib/adminTypes";
 
 /**
  * The three admin tools, shared by the artifact dialog (fills the form only)
@@ -26,11 +21,6 @@ export async function generateColors(fetchJson: FetchJson, imageUrl: string): Pr
 
 // ---------------------------------------------------------------- GPS
 export type GeocodeResult = { coordinates: [number, number]; place: string; query: string } | null;
-
-/** GPS applies only to architecture artifacts that have a location. */
-export function canGeocode(categoryIds: number[], location: string | null) {
-  return categoryIds.includes(CATEGORY_ID.kt) && !!(location || "").trim();
-}
 
 export async function generateGps(
   fetchJson: FetchJson,
@@ -84,31 +74,7 @@ export function onTranslatorStatus(fn: (text: string) => void) {
   };
 }
 
-type TokenizeInput = {
-  name: string | null;
-  short_description: string | null;
-  description: string | null;
-  main_image_url: string | null;
-  category_ids: number[];
-};
-
 const filled = (s: string | null) => !!(s || "").trim();
-
-/**
- * Tokenize applies only to complete artifacts: image, name, at least one
- * category, description and short description. Returns the missing fields.
- */
-export function tokenizeMissing(a: TokenizeInput): string[] {
-  const missing: string[] = [];
-  if (!filled(a.main_image_url)) missing.push("image");
-  if (!filled(a.name)) missing.push("name");
-  if (a.category_ids.length === 0) missing.push("category");
-  if (!filled(a.description)) missing.push("description");
-  if (!filled(a.short_description)) missing.push("short description");
-  return missing;
-}
-
-export const canTokenize = (a: TokenizeInput) => tokenizeMissing(a).length === 0;
 
 /** Translations of "name. short description" plus the hash they were made from. */
 export async function generateKeywords(
@@ -130,6 +96,3 @@ export async function generateKeywords(
   for (const l of KEYWORD_LOCALES) if (out[l]) keywords_i18n[l] = out[l];
   return { keywords_i18n, keywords_hash: keywordsHash(name, shortDescription) };
 }
-
-export const keywordsStale = (a: Pick<AdminArtifact, "name" | "short_description" | "keywords_i18n" | "keywords_hash">) =>
-  hasKeywords(a.keywords_i18n) && a.keywords_hash !== keywordsHash(a.name, a.short_description);

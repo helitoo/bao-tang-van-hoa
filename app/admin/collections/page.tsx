@@ -1,20 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { toast } from "react-toastify";
 
 import { collectionSeverity, fieldSeverity, type AdminCollection } from "@/lib/adminTypes";
 
-import { confirmOverwrite, isConflict, useAdminFetch } from "../_components/AdminGate";
+import { confirmOverwrite, isConflict, useAdminFetch, usePublish } from "../_components/AdminGate";
 import { useEditor } from "../_components/useEditor";
 import {
   AdminTable,
   EditDialog,
   Field,
-  normalize,
   Pager,
   Toolbar,
-  usePaging,
+  useServerPaging,
   type Column,
 } from "../_components/ui";
 
@@ -30,37 +29,19 @@ const toForm = (c: AdminCollection): Form => ({
 
 export default function CollectionsAdminPage() {
   const fetchJson = useAdminFetch();
-  const [items, setItems] = useState<AdminCollection[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { markChanged } = usePublish();
   const [query, setQuery] = useState("");
   const [severity, setSeverity] = useState("");
   const [busy, setBusy] = useState(false);
   const editor = useEditor<Form>("collection");
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const { items } = await fetchJson<{ items: AdminCollection[] }>("/api/admin/collections");
-      setItems(items);
-    } catch (err) {
-      toast.error((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, [fetchJson]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const filtered = useMemo(() => {
-    const q = normalize(query.trim());
-    return items.filter((c) => {
-      if (severity && (collectionSeverity(c) || "none") !== severity) return false;
-      return !q || String(c.id) === q || normalize(c.name).includes(q);
-    });
-  }, [items, query, severity]);
-  const { rows: pageRows, reset: resetPage, ...pager } = usePaging(filtered);
+  const { rows, loading, unfiltered, reload, resetPage, pager } = useServerPaging<AdminCollection>(
+    fetchJson,
+    "/api/admin/collections",
+    { q: query, severity },
+  );
+  // Count of every collection, known whenever no filter is set
+  const [allTotal, setAllTotal] = useState(0);
+  if (unfiltered && !loading && pager.total !== allTotal) setAllTotal(pager.total);
 
   const columns: Column<AdminCollection>[] = [
     { header: "ID", className: "w-14 tabular-nums text-slate-500", cell: (c) => c.id },
@@ -86,20 +67,18 @@ export default function CollectionsAdminPage() {
     };
     setBusy(true);
     try {
-      const { id, updated_at } = await fetchJson<{ id: number; updated_at: string | null }>(
+      const { id } = await fetchJson<{ id: number }>(
         "/api/admin/collections",
         { method: "POST", body: JSON.stringify({ ...payload, force }) },
       );
-      const saved = { ...payload, id, updated_at };
-      setItems((prev) =>
-        payload.id === null ? [saved, ...prev] : prev.map((c) => (c.id === id ? saved : c)),
-      );
+      reload();
       editor.finish();
+      markChanged();
       toast.success(payload.id === null ? `Created collection #${id}` : `Saved collection #${id}`);
     } catch (err) {
       if (isConflict(err) && payload.id !== null) {
         // Someone else saved this collection since it was opened: refresh the table
-        load();
+        reload();
         setBusy(false);
         if (confirmOverwrite(`Collection #${payload.id}`)) await submit(true);
         return;
@@ -125,15 +104,15 @@ export default function CollectionsAdminPage() {
           setSeverity(v);
           resetPage();
         }}
-        count={filtered.length}
-        total={items.length}
+        count={pager.total}
+        total={allTotal}
         onCreate={() => editor.open("new", { id: null, name: "", description: "" })}
       />
 
       <Pager {...pager} />
       <AdminTable
         key={`${pager.page}-${pager.size}`}
-        rows={pageRows}
+        rows={rows}
         columns={columns}
         rowKey={(c) => c.id ?? "new"}
         severity={collectionSeverity}

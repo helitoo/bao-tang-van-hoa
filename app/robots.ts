@@ -6,7 +6,8 @@ import { locales } from "@/lib/lang";
 const NON_VI_DETAIL_PAGES = locales
   .filter((l) => l !== "vi")
   .flatMap((l) => [`/${l}/artifact/`, `/${l}/collection/`]);
-const DISALLOW = ["/*/saved", "/admin", "/api/admin", ...NON_VI_DETAIL_PAGES];
+// Search result pages run a full search on every request (one per filter combination)
+const DISALLOW = ["/*/saved", "/*/search?", "/admin", "/api/admin", ...NON_VI_DETAIL_PAGES];
 
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://btvh.vercel.app";
