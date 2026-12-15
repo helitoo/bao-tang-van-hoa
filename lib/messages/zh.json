@@ -187,5 +187,11 @@
   "mcp_tool_get_collection": "某个收藏的介绍及其中的文物。",
   "mcp_tool_list_categories": "类别（宗教、体裁、朝代、地区）和调色板。",
   "mcp_tool_get_map_artifacts": "带地图坐标的遗址和建筑。",
-  "mcp_tool_get_site_stats": "概览：文物数量、收藏数量、最大的类别。"
+  "mcp_tool_get_site_stats": "概览：文物数量、收藏数量、最大的类别。",
+  "mcp_tool_list_references": "图书馆：古籍、博物馆、研究页面和社群，并注明引用它们的文物数量。",
+  "mcp_tool_get_reference": "图书馆中的一项资料、引用它的文物，以及收录其书页的收藏。",
+  "mcp_tool_search_sources": "来自某个网站或某个来源链接的文物。",
+  "mcp_tool_search_book_pages": "逐页检索古籍，返回文字、页码和书页图像。",
+  "mcp_tool_build_concept_brief": "某个主题的素材：文物、逐字引用并附链接的史实、相关资料。",
+  "mcp_tool_compare_artifacts": "并列比较 2 至 6 件文物：年代、地点、相同与不同的类别。"
 }

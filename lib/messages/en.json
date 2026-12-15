@@ -187,5 +187,11 @@
   "mcp_tool_get_collection": "A collection's description and its artifacts.",
   "mcp_tool_list_categories": "Categories (religion, genre, dynasty, region) and the color palette.",
   "mcp_tool_get_map_artifacts": "Heritage sites and architecture with map coordinates.",
-  "mcp_tool_get_site_stats": "Overview: number of artifacts, collections, largest categories."
+  "mcp_tool_get_site_stats": "Overview: number of artifacts, collections, largest categories.",
+  "mcp_tool_list_references": "The Library: old books, museums, research pages and groups, with how many artifacts cite each.",
+  "mcp_tool_get_reference": "One Library item, the artifacts citing it and the collections holding its pages.",
+  "mcp_tool_search_sources": "Artifacts taken from a given website or source link.",
+  "mcp_tool_search_book_pages": "Searches the old books page by page, with the text, page number and page image.",
+  "mcp_tool_build_concept_brief": "Material for a topic: artifacts, facts quoted word for word with links, related references.",
+  "mcp_tool_compare_artifacts": "2 to 6 artifacts side by side: dates, places, shared and differing categories."
 }
