@@ -12,7 +12,7 @@ on:
       - "lib/serverArtifacts.ts"
       - "lib/search.ts"
       - "app/api/mcp/**"
-      - "app/[[]locale]/references/**"
+      - "app/*/references/**"
       - "components/homepage/McpSection.tsx"
       - "lib/messages/**"
       - "app/llms.txt/**"
