@@ -62,7 +62,7 @@ export default function HeroSection({
             className="inline-block"
             whileHover={{
               scale: 1.05,
-              boxShadow: "0 10px 25px -5px rgba(185, 28, 28, 0.45)",
+              boxShadow: "0 10px 25px -5px rgba(171, 59, 86, 0.45)",
             }}
             whileTap={{ scale: 0.95 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
