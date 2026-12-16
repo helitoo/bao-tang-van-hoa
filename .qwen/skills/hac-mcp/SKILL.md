@@ -1,52 +1,53 @@
 ---
 name: hac-mcp
-description: Rules for changing the public MCP server of Hàm Anh Các (/api/mcp, lib/mcp/, lib/references.ts, scripts/mcp/, the books tables). Use before adding or changing a tool, prompt, resource, limit or the reference list, and before opening a PR that touches them.
+description: Quy tắc khi sửa máy chủ MCP công khai của Hàm Anh Các (/api/mcp, lib/mcp/, lib/references.ts, scripts/mcp/, các bảng sách). Đọc trước khi thêm hoặc sửa một tool, prompt, resource, giới hạn tốc độ hay danh sách tài liệu tham khảo, và trước khi mở PR chạm vào các phần đó.
 ---
 
-# Changing the MCP server of Hàm Anh Các
+# Sửa máy chủ MCP của Hàm Anh Các
 
-The MCP server lets visitors' own AI agents read the archive. The site pays for every call on the Vercel Hobby and Supabase Free plans, and anyone on the internet can call it. Read this file in full before you change anything under `lib/mcp/`.
+Máy chủ MCP cho agent AI của khách truy cập đọc kho lưu trữ. Mỗi lần gọi đều tính vào gói Vercel Hobby và Supabase Free của trang, và ai trên internet cũng gọi được. Đọc hết file này trước khi sửa bất cứ thứ gì trong `lib/mcp/`. File này bổ sung cho `CLAUDE.md` ở gốc repo, không thay thế nó.
 
-## What must stay true
+## Những điều phải giữ nguyên
 
-1. **Read-only.** No tool writes to Supabase, the file system, the Next.js cache or anything else. Every tool has `readOnlyHint: true` and `destructiveHint: false`.
-2. **No model call.** The site runs no LLM and calls no AI API. A tool selects, filters and quotes; the visitor's agent does the writing.
-3. **Quotes stay quotes.** `facts` of `build_concept_brief` are copied word for word from one artifact and carry its link. Never paraphrase, translate or merge them on the server. A book page is quotable only when its status is `ok`.
-4. **No new dependency, no secret.** Use the publishable key through `getSupabase()`. Never read `SUPABASE_SECRET_KEY` or `REVALIDATE_SECRET` from MCP code.
-5. **No schema change without the owner.** A new table, column, index or SQL function goes in its own migration in `supabase/migrations/` and is named in the PR. The deploy workflow does not run migrations; the owner runs them.
-6. **Reference ids are stable.** Ids in `lib/references.ts` are used in agents' calls and in `hac://reference/{id}`. Add new ids, never rename old ones. The `/references` page reads the same list, so its text must not change by accident.
+1. **Chỉ đọc.** Không tool nào ghi vào Supabase, hệ thống tệp, cache của Next.js hay bất cứ đâu. Mọi tool đều có `readOnlyHint: true` và `destructiveHint: false`.
+2. **Không gọi mô hình.** Trang web không chạy LLM và không gọi API AI nào. Tool chỉ chọn, lọc và trích; agent của khách tự viết phần còn lại.
+3. **Trích dẫn giữ nguyên văn.** `facts` của `build_concept_brief` được chép nguyên văn từ một hiện vật và kèm liên kết của hiện vật đó. Máy chủ không diễn đạt lại, không dịch và không gộp chúng. Một trang sách chỉ được trích khi trạng thái của nó là `ok`.
+4. **Không thêm thư viện, không dùng secret.** Dùng publishable key qua `getSupabase()`. Code MCP không bao giờ đọc `SUPABASE_SECRET_KEY` hay `REVALIDATE_SECRET`.
+5. **Không đổi schema khi chưa hỏi helitoo.** Bảng, cột, index hay hàm SQL mới nằm trong một migration riêng ở `supabase/migrations/` và được nêu tên trong PR. Workflow deploy không chạy migration; helitoo tự chạy.
+6. **Id tài liệu tham khảo không đổi.** Id trong `lib/references.ts` xuất hiện trong lời gọi của agent và trong `hac://reference/{id}`. Chỉ thêm id mới, không đổi tên id cũ. Trang `/references` đọc cùng danh sách này, nên chữ trên trang không được thay đổi ngoài ý muốn.
+7. **Tiếng Pháp và tiếng Việt không dấu.** Tìm kiếm phải ra kết quả với tiếng Pháp và với tiếng Việt gõ có dấu hoặc không dấu, như `CLAUDE.md` yêu cầu.
 
-## Budget
+## Bốn giới hạn
 
-Every feature must stay under half of each free quota. If a change cannot, stop and tell the owner in the PR.
+Mỗi tính năng phải dưới một nửa mỗi hạn mức miễn phí. Nếu một thay đổi không đạt, dừng lại và báo helitoo trong PR.
 
-| Quota (per month) | Free | Half | How the MCP server stays under it |
+| Chỉ số (mỗi tháng) | Miễn phí | Một nửa | Cách máy chủ MCP giữ dưới mức |
 | --- | ---: | ---: | --- |
-| Fluid Active CPU | 4 h | 2 h (7,200 s) | `npm run mcp:check` fails above 20 ms of CPU per uncached call on average |
-| ISR writes | 200,000 | 100,000 | MCP code never calls `unstable_cache`, `revalidatePath` or `revalidateTag` |
-| Database storage | 500 MB | 250 MB | only the books tables grow; give an estimate in the PR when adding pages |
-| File storage | 1 GB | 500 MB | the MCP server stores no file |
+| Fluid Active CPU | 4 giờ | 2 giờ (7.200 giây) | `npm run mcp:check` báo lỗi khi trung bình vượt 20 ms CPU cho mỗi lần gọi chưa có trong cache |
+| Ghi ISR | 200.000 | 100.000 | Code MCP không bao giờ gọi `unstable_cache`, `revalidatePath` hay `revalidateTag` |
+| Dung lượng cơ sở dữ liệu | 500 MB | 250 MB | Chỉ các bảng sách tăng lên; ghi ước tính trong PR khi nạp thêm trang |
+| Dung lượng tệp | 1 GB | 500 MB | Máy chủ MCP không lưu tệp nào |
 
-Limits that protect the budget (`lib/mcp/server.ts`): 60 calls per IP per minute, 1,500 per IP per day, 600 per instance per minute, 5 calls per batch, 64 KB per request, results kept 10 minutes in memory. Raise a limit only with a measurement in the PR.
+Các giới hạn bảo vệ hạn mức (`lib/mcp/server.ts`): 60 lần gọi mỗi IP mỗi phút, 1.500 mỗi IP mỗi ngày, 600 mỗi instance mỗi phút, 5 lần gọi mỗi batch, 64 KB mỗi yêu cầu, kết quả giữ 10 phút trong bộ nhớ. Chỉ nâng một giới hạn khi có số đo kèm theo trong PR.
 
-## Adding or changing a tool
+## Thêm hoặc sửa một tool
 
-Update all of these in the same PR. `npm run mcp:check` fails when one is missing.
+Cập nhật tất cả các chỗ sau trong cùng một PR. `npm run mcp:check` báo lỗi nếu thiếu một chỗ.
 
-- `lib/mcp/tools.ts`: the function, the entry in `TOOLS` (input schema with `maxLength`, `maximum` and `maxItems` on every field), and `SERVER_INSTRUCTIONS` if agents need to know when to call it.
+- `lib/mcp/tools.ts`: hàm, mục trong `TOOLS` (input schema có `maxLength`, `maximum` và `maxItems` ở mọi trường), và `SERVER_INSTRUCTIONS` nếu agent cần biết khi nào gọi tool đó.
 - `components/homepage/McpSection.tsx`: `MCP_TOOLS`.
-- `lib/messages/{vi,en,fr,zh,ja,ko}.json`: `mcp_tool_<name>`, one short line in each language.
-- `app/llms.txt/route.ts` and the MCP section of `README.md`.
-- `scripts/mcp/check.mjs`: a call with typical arguments, one bad input, and the tool in the CPU loop. Add fixture rows in `scripts/mcp/fixtures.mjs` when the test needs them. Fixtures are fake data: never copy real records into them.
+- `lib/messages/{vi,en,fr,zh,ja,ko}.json`: `mcp_tool_<tên>`, một dòng ngắn cho mỗi ngôn ngữ.
+- `app/llms.txt/route.ts` và mục MCP trong `README.md`.
+- `scripts/mcp/check.mjs`: một lời gọi với tham số thường gặp, một đầu vào sai, và tool đó trong vòng đo CPU. Thêm dòng vào `scripts/mcp/fixtures.mjs` khi bài kiểm cần. Fixture là dữ liệu giả: không chép bản ghi thật vào.
 
-Each tool result:
+Kết quả của mỗi tool:
 
-- carries the page `url` of every artifact, collection and reference it returns;
-- stays under 100 KB (cut long texts, page long lists);
-- returns a `ToolError` with a hint for bad input, never a stack trace;
-- says what is missing instead of guessing (`warnings`, `available: false`).
+- có `url` trang của mọi hiện vật, bộ sưu tập và tài liệu tham khảo mà nó trả về;
+- dưới 100 KB (cắt văn bản dài, phân trang danh sách dài);
+- trả về `ToolError` kèm gợi ý khi đầu vào sai, không bao giờ trả stack trace;
+- nói rõ cái gì còn thiếu thay vì đoán (`warnings`, `available: false`).
 
-## Checks before a PR
+## Kiểm tra trước khi mở PR
 
 ```bash
 npx tsc --noEmit -p .
@@ -54,12 +55,12 @@ npx eslint lib/mcp lib/references.ts lib/rateLimit.ts scripts/mcp
 npm run mcp:check
 ```
 
-`mcp:check` builds the site against the fake Supabase of `scripts/mcp/`, so it needs no `.env`. It prints CPU per tool call and how many calls per month fit in half the CPU quota. Copy those numbers into the PR.
+`mcp:check` build trang với Supabase giả trong `scripts/mcp/`, nên không cần `.env`. Lệnh này in thời gian CPU của từng tool và số lần gọi mỗi tháng còn nằm trong một nửa hạn mức CPU. Chép các số đó vào PR.
 
-## The PR
+## PR
 
-- Work on a branch, open the PR as a draft, write it in English.
-- Include a use case diagram and a sequence diagram (Mermaid) of the change, a short description, the budget table with the measured numbers, and what was not tested (for example, the real Supabase).
-- Do not merge it yourself: `main` deploys to production on every push. The owner reviews by hand and merges.
+- Làm trên nhánh riêng, mở PR ở dạng nháp, điền mô tả theo `.github/pull_request_template.md` như `CLAUDE.md` hướng dẫn.
+- Trong phần mô tả ngắn, liệt kê mọi chỗ bị kéo theo (tool, trang, chuỗi dịch, README, migration). Ghi rõ phần chưa kiểm thử, ví dụ Supabase thật.
+- Không tự merge: mỗi lần push vào `main` đều deploy lên production. helitoo review bằng tay rồi mới merge.
 
-This file has the same content in `.claude/skills/hac-mcp/`, `.agents/skills/hac-mcp/` and `.qwen/skills/hac-mcp/`. Edit all three; `mcp:check` compares them.
+File này có cùng nội dung ở `.claude/skills/hac-mcp/`, `.agents/skills/hac-mcp/` và `.qwen/skills/hac-mcp/`. Sửa cả ba; `mcp:check` so sánh chúng.
