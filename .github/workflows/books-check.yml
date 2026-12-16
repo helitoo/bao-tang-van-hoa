@@ -1,0 +1,39 @@
+name: Books check
+
+# Tests scripts/books/: the archive.org OCR to CSV/SQL script on fake files,
+# then the books migration, both import paths and search_book_pages on a
+# throwaway Postgres. No secret, no network, never the Supabase project.
+on:
+  pull_request:
+    paths:
+      - "scripts/books/**"
+      - "supabase/migrations/*books*"
+      - "data/books/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  books:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Throwaway database inside the job: no password to keep.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: books_check
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run books:check
+        env:
+          BOOKS_PG: host=localhost port=5432 user=postgres dbname=books_check

@@ -16,6 +16,7 @@ npm run dev     # máy chủ cục bộ, cần file .env (xem "Getting Started" 
 npm run build   # phải chạy thành công trước khi mở PR
 npm run lint
 npm run mcp:check   # khi sửa lib/mcp/, lib/references.ts hoặc scripts/mcp/; không cần .env
+npm run books:check # khi sửa scripts/books/ hoặc migration books; BOOKS_PG trỏ tới Postgres thử thì chạy cả phần SQL
 ```
 
 Mỗi lần push hoặc merge vào `main` sẽ triển khai lên production (`.github/workflows/deploy.yml`). Không bao giờ push trực tiếp lên `main`. Mọi thay đổi đều đi qua PR.

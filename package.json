@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "mcp:check": "node scripts/mcp/check.mjs"
+    "mcp:check": "node scripts/mcp/check.mjs",
+    "books:csv": "node scripts/books/archive-org-to-csv.mjs",
+    "books:check": "node scripts/books/check.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE DjVuXML PUBLIC "-//W3C//DTD DjVuXML 1.1//EN" "pubtext/DjVuXML-s.dtd">
+<DjVuXML>
+<HEAD></HEAD>
+<BODY>
+<OBJECT data="file://localhost//tmp/sample_0001.djvu" height="3000" type="image/x.djvu" usemap="sample_0001.djvu" width="2000">
+<PARAM name="PAGE" value="sample_0001.djvu"/>
+<PARAM name="DPI" value="300"/>
+<HIDDENTEXT>
+</HIDDENTEXT>
+</OBJECT>
+<OBJECT data="file://localhost//tmp/sample_0002.djvu" height="3000" type="image/x.djvu" usemap="sample_0002.djvu" width="2000">
+<PARAM name="PAGE" value="sample_0002.djvu"/>
+<HIDDENTEXT>
+<PAGECOLUMN><REGION><PARAGRAPH>
+<LINE><WORD coords="1,2,3,4">LE</WORD> <WORD coords="1,2,3,4">RITUEL</WORD> <WORD coords="1,2,3,4">FUNÉRAIRE</WORD></LINE>
+<LINE><WORD coords="1,2,3,4">des</WORD> <WORD coords="1,2,3,4">Annamites</WORD></LINE>
+</PARAGRAPH>
+<PARAGRAPH>
+<LINE><WORD coords="1,2,3,4">Le</WORD> <WORD coords="1,2,3,4">deuil</WORD> <WORD coords="1,2,3,4">(tang</WORD> <WORD coords="1,2,3,4">喪)</WORD> <WORD coords="1,2,3,4">dure</WORD> <WORD coords="1,2,3,4">trois</WORD> <WORD coords="1,2,3,4">ans</WORD> <WORD coords="1,2,3,4">&amp;</WORD> <WORD coords="1,2,3,4">les</WORD></LINE>
+<LINE><WORD coords="1,2,3,4">brûle-parfums</WORD> <WORD coords="1,2,3,4">du</WORD> <WORD coords="1,2,3,4">Phu'o'ng</WORD> <WORD coords="1,2,3,4">sont</WORD> <WORD coords="1,2,3,4">allumés.</WORD></LINE>
+</PARAGRAPH></REGION></PAGECOLUMN>
+</HIDDENTEXT>
+</OBJECT>
+<OBJECT data="file://localhost//tmp/sample_0003.djvu" height="3000" type="image/x.djvu" usemap="sample_0003.djvu" width="2000">
+<PARAM name="PAGE" value="sample_0003.djvu"/>
+<HIDDENTEXT>
+<PAGECOLUMN><REGION><PARAGRAPH>
+<LINE><WORD coords="1,2,3,4">On</WORD> <WORD coords="1,2,3,4">dit</WORD> <WORD coords="1,2,3,4">&quot;cha</WORD> <WORD coords="1,2,3,4">me&quot;,</WORD> <WORD coords="1,2,3,4">puis</WORD> <WORD coords="1,2,3,4">l&apos;autel.</WORD></LINE>
+</PARAGRAPH></REGION></PAGECOLUMN>
+</HIDDENTEXT>
+</OBJECT>
+</BODY>
+</DjVuXML>

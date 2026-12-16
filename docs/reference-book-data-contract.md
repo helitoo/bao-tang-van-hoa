@@ -82,7 +82,7 @@ Before storing full-page transcriptions, check the rights and terms applicable t
 
 This contract does not ship:
 
-- a universal Archive.org or multi-source importer;
+- a universal multi-source importer (`scripts/books/archive-org-to-csv.mjs` only reads the OCR files archive.org already publishes for an item; other sources need their own script);
 - a generic OCR/Tesseract orchestration tool;
 - generic translation or Han-script OCR/transcription;
 - website pages or UI for browsing the reference-book tables.

@@ -153,6 +153,19 @@ The old books of the Library can be searched page by page. `supabase/migrations/
 
 The migration is not run by the deploy workflow: run it once in the Supabase SQL editor. Everyone can read the tables; only the secret key can write. How to export a book into these tables is in [the reference-book data contract](docs/reference-book-data-contract.md). Check the rights of each scan before loading its full text.
 
+To load a book scanned on archive.org, run on your own computer:
+
+```bash
+npm run books:csv -- --id lerituelfunerair00dumo --language fr --book-id 1
+```
+
+It reads the OCR text archive.org already made for the item (`<id>_djvu.xml`, or `<id>_hocr.html`) and its printed page numbers, runs no OCR itself and writes to `data/books/<id>/`:
+
+- `book.sql`: paste it into the Supabase SQL editor. It finds the book id by its url, and running it again adds nothing and overwrites no page.
+- `books.csv` and `book_pages.csv`: the same rows for the Table Editor import. Import `books.csv` first and check that the new id is the `--book-id` you gave.
+
+Every page comes in as `review`. `npm run books:check` tests the script on fake files; with `BOOKS_PG` set to an empty test database it also runs the migration, both imports and a few searches (CI does this on a throwaway Postgres).
+
 `search_book_pages` on the MCP server returns at most 10 pages, cuts each text at 1,500 characters and sets `quote_ok` only for pages whose status is `ok`. A page still in `review` has to be checked against its image before anyone quotes it.
 
 Storage: text plus search index take roughly 2 MB for a 300-page book (estimate, not measured on Supabase), so 50 books stay well under half of the 500 MB free database.
