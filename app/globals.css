@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-viet-red: #b91c1c;
+  --color-viet-red: #ab3b56;
 }
 
 /* Tailwind v4 resets buttons to cursor: default: clickable controls get the
@@ -43,16 +43,16 @@ h4 {
   font-weight: 700; /* Bold 700 */
 }
 .viet-red {
-  color: #b91c1c;
+  color: #ab3b56;
 }
 
 /* Halftone pattern effect */
 .halftone-bg {
-  background-image: radial-gradient(#b91c1c 0.5px, transparent 0);
+  background-image: radial-gradient(#ab3b56 0.5px, transparent 0);
   background-size: 10px 10px;
 }
 .dark .halftone-bg {
-  background-image: radial-gradient(#b91c1c 0.5px, transparent 0);
+  background-image: radial-gradient(#ab3b56 0.5px, transparent 0);
   background-size: 10px 10px;
 }
 
@@ -66,7 +66,7 @@ h4 {
 
 /* Selection background color*/
 ::selection {
-  background-color: #b91c1c;
+  background-color: #ab3b56;
   color: white;
 }
 
@@ -146,11 +146,11 @@ h4 {
   width: 36px;
   height: 36px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+  background: linear-gradient(135deg, #c4587a 0%, #ab3b56 100%);
   color: white;
   font-weight: 800;
   font-size: 13px;
-  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(171, 59, 86, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.85);
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -170,7 +170,7 @@ h4 {
   width: 28px;
   height: 28px;
   border-radius: 9999px;
-  background: #dc2626;
+  background: #ab3b56;
   border: 3px solid #ffffff;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
   cursor: pointer;

@@ -39,11 +39,11 @@ export default async function Page({
         .custom-scrollbar-h::-webkit-scrollbar { height: 10px; }
         .custom-scrollbar-h::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 5px; }
         .dark .custom-scrollbar-h::-webkit-scrollbar-track { background: #1c1917; }
-        .custom-scrollbar-h::-webkit-scrollbar-thumb { background: #b91c1c; border-radius: 5px; border: 2px solid #f1f1f1; }
+        .custom-scrollbar-h::-webkit-scrollbar-thumb { background: #ab3b56; border-radius: 5px; border: 2px solid #f1f1f1; }
         .dark .custom-scrollbar-h::-webkit-scrollbar-thumb { border-color: #1c1917; }
         input[type=range]::-webkit-slider-thumb {
           -webkit-appearance: none; height: 14px; width: 14px; border-radius: 50%;
-          background: #b91c1c; cursor: pointer; border: 2px solid white; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+          background: #ab3b56; cursor: pointer; border: 2px solid white; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
         }
       `}</style>
     </div>
