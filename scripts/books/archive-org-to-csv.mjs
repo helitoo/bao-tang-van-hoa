@@ -18,6 +18,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const HELP = `Usage: node scripts/books/archive-org-to-csv.mjs --id <archive.org id> --language fr|vi --book-id <n> [options]
 
@@ -288,7 +289,8 @@ export async function convert(opts) {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL: on Windows the path is E:\... and the URL file:///E:/...
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
     const opts = parseArgs(process.argv.slice(2));
     if (opts.help || !opts.id) {
