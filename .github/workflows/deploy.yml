@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - main
+    # Chỉ deploy khi có thay đổi liên quan đến source. Tài liệu (.md như README, CLAUDE.md,
+    # PR template) và skill trong .claude/ không ảnh hưởng bản build nên bỏ qua.
+    paths-ignore:
+      - "**/*.md"
+      - ".claude/**"
+      - ".agents/**"
+      - ".qwen/**"
   workflow_dispatch: # cho phép bấm chạy tay trên tab Actions
 
 # Không chạy 2 lần deploy song song; deploy sau chờ deploy trước xong
