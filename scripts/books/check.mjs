@@ -109,6 +109,24 @@ await refuses("refuses a bad book id", { "book-id": "0" }, /book-id/);
 await refuses("refuses an id that is not an archive.org identifier", { id: "../etc" }, /identifier/);
 await refuses("refuses an item without OCR", { "from-dir": tmp }, /no sample_djvu.xml/);
 
+// ---------- books committed under data/books/ ----------
+const dataDir = path.join(root, "data/books");
+const committed = fs.existsSync(dataDir)
+  ? fs.readdirSync(dataDir).filter((d) => fs.existsSync(path.join(dataDir, d, "book_pages.csv")))
+  : [];
+for (const dir of committed) {
+  const at = (f) => path.join(dataDir, dir, f);
+  const [b, ...more] = parseCsv(fs.readFileSync(at("books.csv"), "utf8"));
+  const ps = parseCsv(fs.readFileSync(at("book_pages.csv"), "utf8"));
+  check(`${dir}: one book in books.csv`, b && more.length === 0 && ["fr", "vi"].includes(b.language) && b.name);
+  check(`${dir}: page_no runs 0..${ps.length - 1}`, ps.every((p, i) => p.page_no === String(i)));
+  check(`${dir}: same language and book id on every page`, ps.every((p) => p.language === b.language && p.book_id === ps[0].book_id));
+  check(`${dir}: allowed source and status`, ps.every((p) => ["ocr", "tesseract", "llm", "human"].includes(p.source) && ["ok", "review", "no_text"].includes(p.status)));
+  check(`${dir}: https image url per page`, ps.every((p) => p.image_url.startsWith("https://")));
+  check(`${dir}: text is NFC`, ps.every((p) => p.content === p.content.normalize("NFC")));
+  check(`${dir}: book.sql has the same pages`, fs.readFileSync(at("book.sql"), "utf8").startsWith(`-- ${b.name}: ${ps.length} pages from ${b.url}`));
+}
+
 // ---------- optional: real Postgres ----------
 if (process.env.BOOKS_PG) {
   const psql = (sql, ...extra) => {
@@ -160,6 +178,12 @@ if (process.env.BOOKS_PG) {
   check("search matches the colonial spelling Phu'o'ng from Phương", hit("'Phương'") === "1");
   check("search finds Han characters (喪)", hit("'喪'") === "1");
   check("search finds the quoted page (autel)", hit("'autel'") === "2");
+  for (const dir of committed) {
+    psql("truncate public.books restart identity cascade");
+    const res = run(path.join(dataDir, dir, "book.sql"));
+    const want = parseCsv(fs.readFileSync(path.join(dataDir, dir, "book_pages.csv"), "utf8")).length;
+    check(`${dir}: book.sql loads ${want} pages`, res.status === 0 && count() === String(want), res.stderr);
+  }
   check("public read stays read-only", psql("select has_table_privilege('anon', 'public.book_pages', 'insert')") === "f");
 } else {
   console.log("skip Postgres part (set BOOKS_PG to an empty test database to run it)");
