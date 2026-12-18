@@ -28,7 +28,6 @@ const ALIASES = {
   "next/dynamic": shim("dynamic.tsx"),
   "next/server": shim("server.ts"),
   "@/lib/lang": shim("lang.ts"),
-  "@/lib/clientIndex": shim("clientIndex.ts"),
 };
 
 function resolveSource(base) {
@@ -41,7 +40,7 @@ function resolveSource(base) {
 const aliases = {
   name: "site-aliases",
   setup(b) {
-    b.onResolve({ filter: /^(next\/[a-z]+|@\/lib\/(lang|clientIndex))$/ }, (a) => {
+    b.onResolve({ filter: /^(next\/[a-z]+|@\/lib\/lang)$/ }, (a) => {
       if (ALIASES[a.path]) return { path: ALIASES[a.path] };
       return { errors: [{ text: `${a.path} has no static-site shim (site/shims)` }] };
     });

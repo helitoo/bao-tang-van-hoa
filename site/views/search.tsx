@@ -1,7 +1,6 @@
-import Search from "../components/Search";
+import Search from "../components/search/Search";
 import { dict, locale } from "./common";
 
-/** app/[locale]/search/page.tsx */
 export default function SearchPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 lg:py-12 flex flex-col gap-8">

@@ -1,7 +1,6 @@
-import BadgePage from "@/app/[locale]/badge/BadgePage";
+import BadgePage from "@/site/components/badge/BadgePage";
 import { PageTitle, dict } from "./common";
 
-/** app/[locale]/badge/page.tsx */
 export default function Badge() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-16 min-h-[calc(100vh-5rem)]">

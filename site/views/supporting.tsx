@@ -1,7 +1,7 @@
-import Supporting from "@/app/[locale]/supporting/Supporting";
+import Supporting from "@/site/components/supporting/Supporting";
 import { PageTitle, dict, locale } from "./common";
 
-/** app/[locale]/supporting/page.tsx (the form posts to /api/contribute on Vercel) */
+/** The contribution form posts to /api/contribute on Vercel */
 export default function SupportingPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-16 min-h-[calc(100vh-5rem)]">

@@ -1,7 +1,6 @@
-import Timeline from "@/app/[locale]/timeline/Timeline";
+import Timeline from "@/site/components/timeline/Timeline";
 import { PageTitle, dict, locale } from "./common";
 
-/** app/[locale]/timeline/page.tsx */
 export default function TimelinePage() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 min-h-[calc(100vh-5rem)] flex flex-col relative">

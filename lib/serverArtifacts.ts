@@ -18,7 +18,7 @@ import type { Locale } from "@/lib/lang";
 import { CATEGORY_ID } from "@/lib/consts/categories";
 import { parseExplicitCoords } from "@/lib/geoCoords";
 import similarityScore from "@/lib/fuzzySearching";
-import { getFilteredArtifacts } from "@/app/[locale]/search/getFilteredArtifacts";
+import { getFilteredArtifacts } from "@/lib/getFilteredArtifacts";
 import { artifactKeywords } from "@/lib/searchKeywords";
 import { SEARCH_PAGE_SIZE } from "@/lib/searchFilters";
 

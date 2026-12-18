@@ -14,7 +14,6 @@ export type HomeProps = {
   newestArtifacts: ArtifactSummary[];
 };
 
-/** app/[locale]/page.tsx */
 export default function Home({ stats, newestCollections, newestArtifacts }: HomeProps) {
   return (
     <div className="space-y-16 pb-24 md:pb-32">

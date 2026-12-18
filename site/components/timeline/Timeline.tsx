@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import type { Locale } from "@/lib/lang";
-import { parseYear } from "@/app/[locale]/timeline/parseYear";
+import { parseYear } from "@/site/components/timeline/parseYear";
 import { HISTORY_DATA } from "@/lib/consts/history";
 
 export default function Timeline({

@@ -4,15 +4,14 @@ import { useDeferredValue, useEffect, useMemo, useState, useCallback } from "rea
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 
-import type { Artifact, SearchPage } from "@/contexts/artifact";
+import type { SearchPage } from "@/contexts/artifact";
 import { Locale } from "@/lib/lang";
-import { loadIndex } from "@/lib/clientIndex";
 import { parseSiteUrl } from "@/lib/mcp/parseSiteUrl";
-import { getFilteredArtifacts } from "@/app/[locale]/search/getFilteredArtifacts";
+import { rpc, toSummary, type CardRow } from "../../rpc";
 
-import SearchPanelHeader from "@/app/[locale]/search/SearchHeader";
-import SearchBody from "@/app/[locale]/search/SearchBody";
-import SearchResult from "@/app/[locale]/search/SearchResult";
+import SearchPanelHeader from "@/site/components/search/SearchHeader";
+import SearchBody from "@/site/components/search/SearchBody";
+import SearchResult from "@/site/components/search/SearchResult";
 import { type FilterSet, filterSetToParams, SEARCH_PAGE_SIZE } from "@/lib/searchFilters";
 
 const EMPTY: FilterSet = { query: "", keywords: [], cats: [], excludeCats: [], colors: [], excludeColors: [] };
@@ -23,10 +22,21 @@ function parseUrl(locale: string, params: string): { filters: FilterSet; page: n
   return t?.kind === "search" ? { filters: t.filters, page: t.page } : { filters: EMPTY, page: 1 };
 }
 
-export default function Search({ locale, dict }: { locale: Locale; dict: any }) {
+const emptyPage = (page: number): SearchPage => ({
+  items: [],
+  total: 0,
+  page,
+  totalPages: 0,
+  pageSize: SEARCH_PAGE_SIZE,
+});
+
+/**
+ * Search page: filters live in the URL, results come from the Supabase RPC
+ * search_artifacts, one page per call.
+ */
+export default function Search({ locale, dict }: { locale: Locale; dict: Record<string, string> }) {
   // The URL holds the APPLIED filters and page. Changing them only rewrites
-  // the URL (history.replaceState): no server request, results are computed
-  // here on the browser copy of the index (lib/clientIndex.ts).
+  // the URL (history.replaceState), then one RPC call fetches that page.
   const urlKey = useSearchParams().toString();
   const { filters: applied, page: currentPage } = useMemo(
     () => parseUrl(locale, urlKey),
@@ -57,49 +67,45 @@ export default function Search({ locale, dict }: { locale: Locale; dict: any }) 
     setExcludeColors(applied.excludeColors);
   }
 
-  const [artifacts, setArtifacts] = useState<Artifact[] | null>(null);
+  const [result, setResult] = useState<SearchPage>(() => emptyPage(shown.page));
+  const [resultFor, setResultFor] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   useEffect(() => {
     let alive = true;
-    loadIndex()
-      .then((a) => alive && setArtifacts(a))
+    const { filters: f, page } = shown;
+    rpc<CardRow[]>("search_artifacts", {
+      q: f.query,
+      keywords: f.keywords,
+      include_cats: f.cats,
+      exclude_cats: f.excludeCats,
+      include_colors: f.colors,
+      exclude_colors: f.excludeColors,
+      page,
+      size: SEARCH_PAGE_SIZE,
+    })
+      .then((rows) => {
+        if (!alive) return;
+        // total = every match (repeated on each row); no row on a page past the end
+        const total = Number(rows[0]?.total ?? 0);
+        setResult({
+          items: rows.map(toSummary),
+          total,
+          page,
+          totalPages: Math.ceil(total / SEARCH_PAGE_SIZE),
+          pageSize: SEARCH_PAGE_SIZE,
+        });
+        setResultFor(resultKey);
+        setLoadFailed(false);
+      })
       .catch((err) => {
-        console.error("Search index failed", err);
+        console.error("Search failed", err);
         if (alive) setLoadFailed(true);
       });
     return () => {
       alive = false;
     };
-  }, []);
-
-  // Filter + rank + page, same steps as searchArtifactsServer (MCP)
-  const result: SearchPage = useMemo(() => {
-    const f = shown.filters;
-    if (!artifacts) {
-      return { items: [], total: 0, page: shown.page, totalPages: 0, pageSize: SEARCH_PAGE_SIZE };
-    }
-    const filtered = getFilteredArtifacts(
-      f.query,
-      f.cats,
-      artifacts,
-      locale,
-      f.colors,
-      f.excludeCats,
-      f.excludeColors,
-      f.keywords,
-    );
-    const totalPages = Math.ceil(filtered.length / SEARCH_PAGE_SIZE);
-    const page = totalPages > 0 ? Math.min(Math.max(1, shown.page), totalPages) : 1;
-    const start = (page - 1) * SEARCH_PAGE_SIZE;
-    return {
-      items: filtered.slice(start, start + SEARCH_PAGE_SIZE),
-      total: filtered.length,
-      page,
-      totalPages,
-      pageSize: SEARCH_PAGE_SIZE,
-    };
-  }, [artifacts, shown, locale]);
-  const isPending = (!artifacts && !loadFailed) || resultKey !== urlKey;
+  }, [shown, resultKey]);
+  const isPending = !loadFailed && resultFor !== urlKey;
 
   // Hide / Show search panel
   const [showFilters, setShowFilters] = useState(true);
@@ -108,9 +114,9 @@ export default function Search({ locale, dict }: { locale: Locale; dict: any }) 
   const syncUrl = useCallback(
     (f: FilterSet, p: number = 1) => {
       const params = filterSetToParams(f, p);
-      window.history.replaceState(null, "", `/${locale}/search${params ? `?${params}` : ""}`);
+      window.history.replaceState(null, "", `/search${params ? `?${params}` : ""}`);
     },
-    [locale],
+    [],
   );
 
   // Toggle category mode: none -> include -> exclude -> none -> include

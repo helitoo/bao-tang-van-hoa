@@ -11,7 +11,7 @@ export const dict: Record<string, string> = vi;
 export const locale = "vi" as const;
 export const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://btvh.vercel.app";
 
-/** Everything around the page, as in app/[locale]/layout.tsx (no NavigationOverlay: each page is a full load). */
+/** Everything around the page: navbar, footer, theme, random button. */
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>

@@ -9,7 +9,7 @@ import type { ArtifactSummary } from "@/contexts/artifact";
 import { Locale } from "@/lib/lang";
 import { rpc, toSummary, type CardRow } from "../rpc";
 
-/** Static site copy of app/[locale]/saved/Saved.tsx: cards from the RPC artifact_cards. */
+/** Saved artifacts: ids in localStorage, cards from the RPC artifact_cards. */
 export default function Saved({ locale, dict }: { locale: Locale; dict: Record<string, string> }) {
   // Saved ids live in localStorage, the cards come from the database
   const [savedArtifacts, setSavedArtifacts] = useState<ArtifactSummary[]>();

@@ -15,8 +15,8 @@ import type { Artifact, RelatedArtifacts } from "@/contexts/artifact";
 
 import ArtifactCard from "@/components/ArtifactCard";
 
-import TooltipIcon from "@/app/[locale]/artifact/[aid]/TooltipIcon";
-import ReferenceItem from "@/app/[locale]/artifact/[aid]/ReferenceItem";
+import TooltipIcon from "@/site/components/artifact/TooltipIcon";
+import ReferenceItem from "@/site/components/artifact/ReferenceItem";
 
 import { setInfo } from "@/lib/badgeManager";
 

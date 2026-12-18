@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 
 import type { Locale } from "@/lib/lang";
-import { showNavigationOverlay } from "@/components/NavigationOverlay";
 import {
   checkHoliday,
   calculateToastDuration,
@@ -115,7 +114,6 @@ export default function HolidayToast({ locale }: { locale: Locale }) {
   const handleNavigate = () => {
     if (!holiday?.directUrl) return;
     setVisible(false);
-    showNavigationOverlay();
     router.push(`/${locale}${holiday.directUrl}`);
   };
 

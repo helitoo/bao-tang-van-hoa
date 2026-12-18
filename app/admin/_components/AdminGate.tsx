@@ -136,7 +136,11 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     try {
       await fetchJson("/api/admin/revalidate", { method: "POST" });
       savePending(0);
-      toast.success("Published: the public site shows the changes");
+      // The public site is static (Cloudflare Pages): it changes only with the GitHub workflow
+      toast.success(
+        'MCP and API data refreshed. To update the public site: GitHub → Actions → "Publish site (Cloudflare Pages)" → Run workflow',
+        { autoClose: 10000 },
+      );
     } catch (err) {
       toast.error(`Publishing failed: ${(err as Error).message}`);
     } finally {
