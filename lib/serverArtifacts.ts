@@ -358,9 +358,9 @@ export const fetchCollectionsServer = cache(async (): Promise<Collection[]> => {
 });
 
 /** Full collections (with full artifacts), sorted A-Z. Server-only use. */
-type FullCollection = Collection & { artifacts: Artifact[]; coverImage?: string };
+export type FullCollection = Collection & { artifacts: Artifact[]; coverImage?: string };
 
-function buildCollectionsWithArtifacts(
+export function buildCollectionsWithArtifacts(
   rawCollections: Collection[],
   artifacts: Artifact[],
 ): FullCollection[] {
@@ -404,7 +404,7 @@ const getFullCollectionsServer = cache(async (): Promise<FullCollection[]> => {
   return buildCollectionsWithArtifacts(rawCollections, artifacts);
 });
 
-function toCollectionSummary(col: FullCollection): CollectionSummary {
+export function toCollectionSummary(col: FullCollection): CollectionSummary {
   return {
     id: col.id,
     name: col.name,
@@ -545,8 +545,11 @@ export async function searchArtifactsServer(
 }
 
 /** Architecture (kt) artifacts that have explicit coordinates, for /map. */
-export const getMapArtifactsServer = cache(async (): Promise<MapArtifact[]> => {
-  const artifacts = await fetchArtifactsServer();
+export const getMapArtifactsServer = cache(async (): Promise<MapArtifact[]> =>
+  toMapArtifacts(await fetchArtifactsServer()),
+);
+
+export function toMapArtifacts(artifacts: Artifact[]): MapArtifact[] {
   const result: MapArtifact[] = [];
   for (const a of artifacts) {
     if (!a.categories.includes(CATEGORY_ID.kt)) continue;
@@ -563,7 +566,7 @@ export const getMapArtifactsServer = cache(async (): Promise<MapArtifact[]> => {
     });
   }
   return result;
-});
+}
 
 /** Cards for the given ids, in the given order (used by /saved). */
 export async function getArtifactSummariesByIdsServer(

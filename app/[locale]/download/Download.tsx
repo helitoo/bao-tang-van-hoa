@@ -97,7 +97,8 @@ export default function Download({
     });
     const link = document.createElement("a");
 
-    link.href = `/api/export?${params}`;
+    // NEXT_PUBLIC_API_URL: set by the static site build (site/), whose API is on Vercel
+    link.href = `${process.env.NEXT_PUBLIC_API_URL || ""}/api/export?${params}`;
     link.setAttribute("download", fileName);
     document.body.appendChild(link);
     link.click();
