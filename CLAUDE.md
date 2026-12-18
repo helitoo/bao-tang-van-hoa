@@ -17,7 +17,7 @@ npm run build   # phải chạy thành công trước khi mở PR
 npm run lint
 ```
 
-Mỗi lần push hoặc merge vào `main` sẽ triển khai lên production (`.github/workflows/deploy.yml`). Không bao giờ push trực tiếp lên `main`. Mọi thay đổi đều đi qua PR.
+Merge vào `main` không tự triển khai. helitoo triển khai lên production bằng tay: tab Actions, workflow "Deploy (main) to Vercel Production", nút "Run workflow" trên nhánh `main` (`.github/workflows/deploy.yml`). Không bao giờ push trực tiếp lên `main`. Mọi thay đổi đều đi qua PR.
 
 ## Khi sửa một thứ thì phải xem những gì kéo theo
 
