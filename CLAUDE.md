@@ -16,6 +16,7 @@ npm run dev     # máy chủ cục bộ, cần file .env (xem "Getting Started" 
 npm run build   # phải chạy thành công trước khi mở PR
 npm run lint
 npm run mcp:check   # khi sửa lib/mcp/, lib/references.ts hoặc scripts/mcp/; không cần .env
+npm run books:check # khi sửa scripts/books/ hoặc migration books; BOOKS_PG trỏ tới Postgres thử thì chạy cả phần SQL
 ```
 
 Merge vào `main` không tự triển khai. helitoo triển khai lên production bằng tay: tab Actions, workflow "Deploy (main) to Vercel Production", nút "Run workflow" trên nhánh `main` (`.github/workflows/deploy.yml`). Không bao giờ push trực tiếp lên `main`. Mọi thay đổi đều đi qua PR.
