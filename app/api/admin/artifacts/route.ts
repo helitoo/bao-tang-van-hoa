@@ -4,9 +4,6 @@ import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { jsonError, NO_STORE, requireAdmin } from "@/lib/adminAuth";
 import {
   ARTIFACT_STATUSES,
-  cleanKeywords,
-  hasKeywords,
-  keywordsStale,
   normalize,
   toIndexRow,
   type AdminArtifact,
@@ -21,7 +18,7 @@ const PAGE = 1000; // PostgREST max-rows
 const SELECT = `
   id, created_at, updated_at, name, short_description, description, main_image_url,
   supporting_image_urls, author, contributor, artifact_date, location,
-  coordinates, colors, status, keywords_i18n, keywords_hash,
+  coordinates, colors, status,
   artifact_category ( category_id ),
   artifact_collection ( collection_id )
 `;
@@ -40,7 +37,6 @@ const toArtifact = ({ artifact_category, artifact_collection, ...rest }: Row): A
   ...rest,
   id: rest.id!,
   coordinates: rest.coordinates?.map(Number) ?? null,
-  keywords_i18n: cleanKeywords(rest.keywords_i18n),
   category_ids: (artifact_category || []).map((c) => c.category_id),
   collection_ids: (artifact_collection || []).map((c) => c.collection_id),
 });
@@ -148,7 +144,7 @@ export async function GET(request: NextRequest) {
     // -------------------------------------------------------- batch todo
     if (sp.has("todo")) {
       const id = (r: Row) => r.id!;
-      const [colors, gps, tokenizeRows] = await Promise.all([
+      const [colors, gps] = await Promise.all([
         fetchAll(() => filledText(select("id"), "main_image_url").or(emptyList("colors").join(",")), id),
         fetchAll(
           () =>
@@ -157,30 +153,8 @@ export async function GET(request: NextRequest) {
               .or(emptyList("coordinates").join(",")),
           id,
         ),
-        // Tokenizable rows (light columns); "no keywords or stale" needs the hash, checked here
-        fetchAll(
-          () =>
-            filledText(
-              select("id, name, short_description, keywords_i18n, keywords_hash, artifact_category!inner ( category_id )"),
-              "name",
-              "main_image_url",
-              "short_description",
-              "description",
-            ),
-          (r) => r,
-        ),
       ]);
-      const tokenize = Array.from(
-        new Set(
-          tokenizeRows
-            .filter((r) => {
-              const keywords_i18n = cleanKeywords(r.keywords_i18n);
-              return !hasKeywords(keywords_i18n) || keywordsStale({ ...r, keywords_i18n });
-            })
-            .map((r) => r.id!),
-        ),
-      );
-      const todo: Record<BatchToolId, number[]> = { colors, gps: Array.from(new Set(gps)), tokenize };
+      const todo: Record<BatchToolId, number[]> = { colors, gps: Array.from(new Set(gps)) };
       return NextResponse.json({ todo }, { headers: NO_STORE });
     }
 
@@ -274,8 +248,6 @@ export async function POST(request: NextRequest) {
     status: body.status,
     category_ids: idList(body.category_ids),
     collection_ids: idList(body.collection_ids),
-    keywords_i18n: cleanKeywords(body.keywords_i18n),
-    keywords_hash: text(body.keywords_hash),
     // Optimistic locking: the version the admin loaded, or force to overwrite
     expected_updated_at: text(body.updated_at),
     force: body.force === true,

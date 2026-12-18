@@ -13,13 +13,6 @@ const nextConfig: NextConfig = {
   // The admin page must never be indexed or used by crawlers / LLMs
   async headers() {
     const noIndex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet" }];
-    // Cross-origin isolation lets the "Tokenize" tool (public/admin/translate-worker.js)
-    // run WebAssembly multi-threaded. "credentialless" still loads cross-origin images.
-    const isolated = [
-      ...noIndex,
-      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-      { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
-    ];
     // The static site posts its contribution form here
     const cors = [
       { key: "Access-Control-Allow-Origin", value: SITE_URL },
@@ -30,8 +23,8 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/api/contribute", headers: cors },
-      { source: "/admin", headers: isolated },
-      { source: "/admin/:path*", headers: isolated },
+      { source: "/admin", headers: noIndex },
+      { source: "/admin/:path*", headers: noIndex },
       { source: "/api/admin/:path*", headers: noIndex },
     ];
   },
