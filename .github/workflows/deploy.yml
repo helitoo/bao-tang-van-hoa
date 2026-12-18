@@ -5,12 +5,14 @@ on:
     branches:
       - main
     # Chỉ deploy khi có thay đổi liên quan đến source. Tài liệu (.md như README, CLAUDE.md,
-    # PR template) và skill trong .claude/ không ảnh hưởng bản build nên bỏ qua.
+    # PR template), skill trong .claude/ và .github/ (workflow, template) không ảnh hưởng
+    # bản build nên bỏ qua. Mỗi lần deploy làm trống cache ISR, nên càng ít deploy càng ít write.
     paths-ignore:
       - "**/*.md"
       - ".claude/**"
       - ".agents/**"
       - ".qwen/**"
+      - ".github/**"
   workflow_dispatch: # cho phép bấm chạy tay trên tab Actions
 
 # Không chạy 2 lần deploy song song; deploy sau chờ deploy trước xong
