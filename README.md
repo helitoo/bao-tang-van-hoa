@@ -4,7 +4,7 @@ The goal of this project is to build _a digital archive for searching informatio
 
 ## Tech Stack
 
-The website is a Next.js project that reads its data from Supabase (Postgres). Data is fetched on the server only, and the browser never receives the full artifact list: every page gets just the slice it renders (see [Data & caching](#data--caching)). Search is a field-weighted keyword search, built for Vietnamese with or without accents (see [Search algorithm](#search-algorithm)).
+The website is a Next.js project that reads its data from Supabase (Postgres). Data is fetched on the server only, and every page gets just the slice it renders. The one exception is the search index, which the browser downloads once and keeps in IndexedDB so that searching costs no server function (see [Data & caching](#data--caching)). Search is a field-weighted keyword search, built for Vietnamese with or without accents (see [Search algorithm](#search-algorithm)).
 
 **Frontend**:
 
@@ -16,12 +16,13 @@ The website is a Next.js project that reads its data from Supabase (Postgres). D
 
 **Deployment**:
 
-- Vercel.
+- Vercel: admin, MCP server, `/api/*`.
+- Cloudflare Pages: static public site built by `site/` (in transition, see [docs/van-hanh.md](docs/van-hanh.md)).
 
 ## Data & caching
 
 ```
-Supabase ──(pages of 400 rows)──> Data Cache (1 h, tagged) ──> server pages ──(one slice)──> browser
+Supabase ──(pages of 400 rows)──> Data Cache (1 week, tagged) ──> server pages ──(one slice)──> browser
 ```
 
 **1. Reading from Supabase** (`lib/serverArtifacts.ts`)
@@ -33,10 +34,11 @@ Supabase ──(pages of 400 rows)──> Data Cache (1 h, tagged) ──> serve
 
 | Layer                                 | Scope                       | Lifetime               | Purpose                                                                                                                                                                                   |
 | ------------------------------------- | --------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js Data Cache (`unstable_cache`) | All requests, all instances | 1 day, or on demand    | One entry per 400-row page (an entry is limited to 2 MB). Supabase is queried about once a day, plus once per publish.                                                                    |
-| ISR (`revalidate = 86400`)            | Rendered HTML per locale    | 1 day, or on demand    | Home, collection, map, download and artifact pages are served as static HTML. Artifact and collection pages render on first visit. `/search` stays dynamic because it depends on the URL. |
+| Next.js Data Cache (`unstable_cache`) | All requests, all instances | 1 week, or on demand   | One entry per 400-row page (an entry is limited to 2 MB). Supabase is queried about once a week, plus once per publish.                                                                  |
+| ISR (`revalidate = 604800`)           | Rendered HTML per locale    | 1 week, or on demand   | Home, collection, map, download and artifact pages are served as static HTML. Artifact and collection pages render on first visit. `/search` is static too: it reads its filters from the URL in the browser. |
 | React `cache()`                       | One render                  | One request            | Layout, page and `generateMetadata` share a single fetch.                                                                                                                                 |
 | Stable array + search index           | Server instance memory      | Until the data changes | `fetchArtifactsServer` returns the same array while the content fingerprint is unchanged, so the search index is built only once (first search ~180 ms, then ~20 ms).                     |
+| Browser search index                  | Memory, sessionStorage, IndexedDB | Until the data version changes | `lib/clientIndex.ts`. `/api/search-index` (whole index, ~1.5 MB, ~250 KB gzipped) and `/api/data-version` are static ISR routes refreshed with the pages. A tab checks the version at most every 10 min (sessionStorage) and downloads the index only when its IndexedDB copy is outdated. |
 | Last-known-good copy                  | Server instance memory      | Until the next success | Served if Supabase is unreachable.                                                                                                                                                        |
 
 **3. Refreshing after an edit in Supabase**
@@ -52,24 +54,24 @@ Saves in `/admin` do not refresh the site one by one: each refresh re-renders an
 
 **4. What each page sends to the browser**
 
-The full list stays on the server. Pages receive only what they display.
+Pages receive only what they display. `/search`, `/saved` and the random button share the browser search index instead.
 
 | Page                              | Data sent                                                                                                                                  |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Home                              | Total and per-category counts, computed over **all** artifacts; the 12 newest artifacts; the 6 newest collections                          |
-| `/search`                         | One page of 32 results, already filtered, ranked and paged. Changing a filter or page updates the URL and the server renders the new page. |
+| `/search`                         | Static HTML. Filtering, ranking and paging (32 per page) run in the browser on the search index; a filter or page change only rewrites the URL. |
 | `/map`                            | Architecture artifacts with coordinates, marker fields only                                                                                |
 | `/artifact/[id]`                  | The artifact, plus "same collection" and "similar" cards computed on the server. Unknown ids return 404.                                   |
 | `/collection`, `/collection/[id]` | Collection summaries (count + cover) / the collection's cards                                                                              |
-| `/saved`                          | Only the saved ids, via `GET /api/artifacts?ids=...`                                                                                       |
+| `/saved`                          | Nothing: the saved ids (localStorage) are looked up in the browser search index                                                            |
 | `/download`                       | Nothing; the file is generated by `GET /api/export?format=csv\|txt&fields=...`                                                             |
-| Random button                     | One id from `GET /api/random`                                                                                                              |
+| Random button                     | Picked from the browser search index when it is already stored, otherwise one id from `GET /api/random`                                    |
 
 Cards use `ArtifactSummary`: id, name, short description, categories, image and era. No descriptions or image lists.
 
 ## Search algorithm
 
-Implemented in `lib/search.ts` and called from `app/[locale]/search/getFilteredArtifacts.ts`, after the category and color filters. It runs on the server for `/search` and `/api/artifacts?query=`.
+Implemented in `lib/search.ts` and called from `app/[locale]/search/getFilteredArtifacts.ts`, after the category and color filters. It runs in the browser for `/search` (on `/api/search-index`) and on the server for `/api/artifacts?query=` and the MCP tools.
 
 **1. Index.** Each artifact's fields are split into words. Every word is stored twice on server process's RAM: as written (lowercase) and without accents (`Đồng` → `dong`). Document frequencies are also stored, for IDF.
 
@@ -145,7 +147,7 @@ Test locally with the MCP Inspector (`npx @modelcontextprotocol/inspector`, tran
 
 ### Reference books
 
-The old books of the Library can be searched page by page. `supabase/migrations/20261210000000_books.sql` adds two tables and one function:
+The old books of the Library can be searched page by page. `supabase/migrations/20261221000000_books.sql` adds two tables and one function:
 
 - `books`: one row per book, with its main language, `fr` or `vi`. About 60% of the books are French and 40% Vietnamese. Hán characters appear only as notes and do not change the language of a book.
 - `book_pages`: one row per scanned page, with the text (OCR or transcription), the printed page label, the URL of the page image (the image itself is not stored), where the text comes from, a review status and a `has_han` flag.

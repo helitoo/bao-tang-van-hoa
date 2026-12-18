@@ -31,7 +31,7 @@ const CPU_BUDGET_MS_MONTH = 0.5 * 4 * 3600 * 1000;
 const MAX_AVG_CPU_MS = 20;
 const MAX_RESPONSE_BYTES = 100 * 1024;
 
-const SITE = "https://btvh.vercel.app";
+const SITE = "https://ham-anh-cac.pages.dev";
 const failures = [];
 let passed = 0;
 function check(name, ok, detail = "") {
@@ -45,7 +45,7 @@ const env = (extra) => ({
   ...process.env,
   SUPABASE_URL: `http://127.0.0.1:${MOCK_PORT}`,
   SUPABASE_PUBLISHABLE_KEY: "mock-key-not-a-secret",
-  NEXT_PUBLIC_SITE_URL: SITE,
+  SITE_URL: SITE,
   NEXT_TELEMETRY_DISABLED: "1",
   ...extra,
 });
@@ -193,7 +193,11 @@ async function contract(mock) {
   const aoMu = await book("book-ngan-nam-ao-mu");
   check("a book named in an artifact's text counts as cited", aoMu.data?.citing_artifacts?.some((a) => a.id === "9004"));
   const refs = await tool("open_url", { url: `${SITE}/fr/references` });
-  check("open_url reads the Library page", refs.data?.page_type === "references" && refs.data?.references_url === `${SITE}/fr/references`);
+  check("open_url reads the Library page", refs.data?.page_type === "references" && refs.data?.references_url === `${SITE}/references`);
+  const page = await tool("open_url", { url: `${SITE}/artifact/9001` });
+  check("open_url reads a static-site link (no language prefix)", page.data?.id === "9001" || page.raw.includes(`"${SITE}/artifact/9001"`));
+  const found = await tool("search_artifacts", { query: "rồng", limit: 1 });
+  check("links point at the static site, without /vi", found.raw.includes(`"${SITE}/artifact/`) && !found.raw.includes(`${SITE}/vi/`));
 
   // Sources
   const ss = await tool("search_sources", { domain_or_url: "archive.org" });
@@ -203,7 +207,7 @@ async function contract(mock) {
   const one = await tool("search_sources", { domain_or_url: "https://archive.org/details/lerituelfunerair00dumo" });
   check("search_sources by page link is exact", one.data?.artifact_count === 1 && one.data.items[0].id === "9002", JSON.stringify(one.data?.items?.map((a) => a.id)));
 
-  // Book pages (tables of supabase/migrations/20261210000000_books.sql)
+  // Book pages (tables of supabase/migrations/20261221000000_books.sql)
   check("search_book_pages before the migration: available=false, no error", results.search_book_pages.data?.available === false);
   mock.setBooks(true);
   const bp = await tool("search_book_pages", { queries: ["rites funéraires", "tang lễ"], limit: 5 });
@@ -221,7 +225,7 @@ async function contract(mock) {
   const byId = new Map(fixtures.artifacts.map((a) => [String(a.id), a]));
   const verbatim = (brief?.facts || []).every((f) => {
     const a = byId.get(f.artifact_id);
-    return a && `${a.short_description}\n${a.description}`.includes(f.text) && f.url === `${SITE}/vi/artifact/${f.artifact_id}`;
+    return a && `${a.short_description}\n${a.description}`.includes(f.text) && f.url === `${SITE}/artifact/${f.artifact_id}`;
   });
   check("concept brief: every fact is copied word for word from its artifact", verbatim && brief.facts.length > 0, `${brief?.facts?.length} facts`);
   check("concept brief: caps respected", brief?.artifacts?.length <= 12 && brief?.facts?.length <= 40);
@@ -357,7 +361,7 @@ function docsInSync() {
   const tools = [...read("lib/mcp/tools.ts").matchAll(/^ {4}name: "([a-z_]+)",$/gm)].map((m) => m[1]);
   check("tools.ts declares 14 tools", tools.length === 14, tools.join(","));
   const section = read("components/homepage/McpSection.tsx");
-  const llms = read("app/llms.txt/route.ts");
+  const llms = read("site/llms.ts");
   const readme = read("README.md");
   for (const t of tools) {
     check(`${t}: home page list, llms.txt, README`, section.includes(`"${t}"`) && llms.includes(`\\\`${t}\\\``) && readme.includes(`\`${t}\``));

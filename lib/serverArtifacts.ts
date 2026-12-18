@@ -17,15 +17,15 @@ import type { Locale } from "@/lib/lang";
 import { CATEGORY_ID } from "@/lib/consts/categories";
 import { parseExplicitCoords } from "@/lib/geoCoords";
 import similarityScore from "@/lib/fuzzySearching";
-import { getFilteredArtifacts } from "@/app/[locale]/search/getFilteredArtifacts";
-import { artifactKeywords } from "@/lib/searchKeywords";
+import { getFilteredArtifacts } from "@/lib/getFilteredArtifacts";
+import { SEARCH_PAGE_SIZE } from "@/lib/searchFilters";
 
 /**
  * Data access for artifacts & collections (Supabase).
  *
  * Caching layers:
  * 1. Next.js Data Cache (`unstable_cache`), shared by every request and every
- *    server instance, revalidated every hour or on demand through
+ *    server instance, revalidated every week or on demand through
  *    `POST /api/revalidate` (tags "artifacts" / "collections").
  *    Artifacts are cached in pages of ARTIFACT_PAGE_SIZE rows because a single
  *    Data Cache entry is limited to 2MB.
@@ -33,11 +33,12 @@ import { artifactKeywords } from "@/lib/searchKeywords";
  *    generateMetadata all ask for the same data).
  * 3. A last-known-good copy in memory, served if Supabase is unreachable.
  *
- * The full list stays on the server. Pages receive only what they render:
- * one search page, aggregated home stats, card summaries, map markers...
+ * Pages receive only what they render: aggregated home stats, card
+ * summaries, map markers...
  */
 
-export const DATA_REVALIDATE_SECONDS = 86400;
+// One week: every expiry re-renders each crawled page (~18 ISR write units each). Publish refreshes at once.
+export const DATA_REVALIDATE_SECONDS = 604800;
 export const ARTIFACTS_TAG = "artifacts";
 export const COLLECTIONS_TAG = "collections";
 
@@ -169,59 +170,6 @@ const fetchArtifactPage = unstable_cache(
   { revalidate: DATA_REVALIDATE_SECONDS, tags: [ARTIFACTS_TAG] },
 );
 
-// Multilingual search keywords (admin "Tokenize"), read separately from the
-// artifacts so a failure here (e.g. column not migrated yet) never breaks the
-// site: search then simply runs without them.
-const KEYWORD_PAGE_SIZE = 1000;
-
-const fetchKeywordPage = unstable_cache(
-  async (page: number): Promise<{ items: [string, string][]; rawCount: number }> => {
-    const from = page * KEYWORD_PAGE_SIZE;
-    const { data, error } = await getSupabase()
-      .from("artifacts")
-      .select("id, keywords_i18n")
-      .eq("status", "ACTIVE")
-      .order("id", { ascending: false })
-      .range(from, from + KEYWORD_PAGE_SIZE - 1)
-      .returns<{ id: number; keywords_i18n: Record<string, unknown> | null }[]>();
-    if (error) throw new Error(`Supabase keywords page ${page}: ${error.message}`);
-    const rows = data || [];
-    const items: [string, string][] = [];
-    for (const row of rows) {
-      const text = Object.values(row.keywords_i18n || {})
-        .filter((v): v is string => typeof v === "string")
-        .join(" ")
-        .trim();
-      if (text) items.push([String(row.id), text]);
-    }
-    return { items, rawCount: rows.length };
-  },
-  ["supabase-artifact-keywords-v1"],
-  { revalidate: DATA_REVALIDATE_SECONDS, tags: [ARTIFACTS_TAG] },
-);
-
-let lastGoodKeywords: Map<string, string> = new Map();
-// Failures are not cached by unstable_cache: wait before asking again
-const KEYWORD_RETRY_MS = 10 * 60 * 1000;
-let keywordsFailedAt = 0;
-
-async function fetchKeywordsServer(): Promise<Map<string, string>> {
-  if (Date.now() - keywordsFailedAt < KEYWORD_RETRY_MS) return lastGoodKeywords;
-  try {
-    const all = new Map<string, string>();
-    for (let page = 0; page < MAX_ARTIFACT_PAGES; page++) {
-      const { items, rawCount } = await fetchKeywordPage(page);
-      for (const [id, text] of items) all.set(id, text);
-      if (rawCount < KEYWORD_PAGE_SIZE) break;
-    }
-    lastGoodKeywords = all;
-  } catch (err) {
-    keywordsFailedAt = Date.now();
-    console.error("Error fetching search keywords from Supabase:", err);
-  }
-  return lastGoodKeywords;
-}
-
 let lastGoodArtifacts: Artifact[] | null = null;
 let lastGoodSignature = "";
 
@@ -248,13 +196,8 @@ export const fetchArtifactsServer = cache(async (): Promise<Artifact[]> => {
     // The Data Cache hands back fresh copies on every request. Returning the
     // previous array when nothing changed keeps derived structures keyed by
     // it (the search index in lib/search.ts) warm across requests.
-    const keywords = await fetchKeywordsServer();
-    const signature = `${signatureOf(all)}|${signatureOf([...keywords])}`;
+    const signature = signatureOf(all);
     if (lastGoodArtifacts && signature === lastGoodSignature) return lastGoodArtifacts;
-    for (const a of all) {
-      const text = keywords.get(a.id);
-      if (text) artifactKeywords.set(a, text);
-    }
     lastGoodArtifacts = all;
     lastGoodSignature = signature;
     return all;
@@ -318,9 +261,9 @@ export const fetchCollectionsServer = cache(async (): Promise<Collection[]> => {
 });
 
 /** Full collections (with full artifacts), sorted A-Z. Server-only use. */
-type FullCollection = Collection & { artifacts: Artifact[]; coverImage?: string };
+export type FullCollection = Collection & { artifacts: Artifact[]; coverImage?: string };
 
-function buildCollectionsWithArtifacts(
+export function buildCollectionsWithArtifacts(
   rawCollections: Collection[],
   artifacts: Artifact[],
 ): FullCollection[] {
@@ -364,7 +307,7 @@ const getFullCollectionsServer = cache(async (): Promise<FullCollection[]> => {
   return buildCollectionsWithArtifacts(rawCollections, artifacts);
 });
 
-function toCollectionSummary(col: FullCollection): CollectionSummary {
+export function toCollectionSummary(col: FullCollection): CollectionSummary {
   return {
     id: col.id,
     name: col.name,
@@ -457,7 +400,7 @@ export async function getNewestArtifactsServer(
   return artifacts.slice(0, limit).map(toArtifactSummary);
 }
 
-export const SEARCH_PAGE_SIZE = 32;
+export { SEARCH_PAGE_SIZE };
 
 export type SearchFilters = {
   query: string;
@@ -505,8 +448,11 @@ export async function searchArtifactsServer(
 }
 
 /** Architecture (kt) artifacts that have explicit coordinates, for /map. */
-export const getMapArtifactsServer = cache(async (): Promise<MapArtifact[]> => {
-  const artifacts = await fetchArtifactsServer();
+export const getMapArtifactsServer = cache(async (): Promise<MapArtifact[]> =>
+  toMapArtifacts(await fetchArtifactsServer()),
+);
+
+export function toMapArtifacts(artifacts: Artifact[]): MapArtifact[] {
   const result: MapArtifact[] = [];
   for (const a of artifacts) {
     if (!a.categories.includes(CATEGORY_ID.kt)) continue;
@@ -523,7 +469,7 @@ export const getMapArtifactsServer = cache(async (): Promise<MapArtifact[]> => {
     });
   }
   return result;
-});
+}
 
 /** Cards for the given ids, in the given order (used by /saved). */
 export async function getArtifactSummariesByIdsServer(

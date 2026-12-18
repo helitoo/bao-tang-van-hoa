@@ -86,7 +86,7 @@ export function buildData(total = 1200) {
   return { artifacts: rows, collections, homeStats: { total: rows.length, category_counts: categoryCounts }, books: BOOKS };
 }
 
-/** Rows of public.books / book_pages (supabase/migrations/20261210000000_books.sql), fake text. */
+/** Rows of public.books / book_pages (supabase/migrations/20261221000000_books.sql), fake text. */
 const BOOKS = {
   books: [
     { id: 1, name: "Le rituel funéraire des Annamites", author: "Gustave Dumoutier", language: "fr" },
@@ -115,7 +115,6 @@ function row(h) {
     location: h.location,
     coordinates: h.coordinates,
     colors: null,
-    keywords_i18n: null,
     artifact_category: h.cats.map((category_id) => ({ category_id })),
     artifact_collection: h.cols.map((collection_id) => ({ collection_id })),
   };

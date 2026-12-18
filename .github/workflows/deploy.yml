@@ -1,17 +1,10 @@
 name: Deploy (main) to Vercel Production
 
+# Chỉ deploy khi bấm "Run workflow" trên tab Actions, không tự chạy khi push hay merge.
+# Mỗi lần deploy làm trống cache ISR (có thể tới hàng chục nghìn write khi crawler đi lại các trang hiện vật), nên gom
+# nhiều PR rồi mới deploy một lần.
 on:
-  push:
-    branches:
-      - main
-    # Chỉ deploy khi có thay đổi liên quan đến source. Tài liệu (.md như README, CLAUDE.md,
-    # PR template) và skill trong .claude/ không ảnh hưởng bản build nên bỏ qua.
-    paths-ignore:
-      - "**/*.md"
-      - ".claude/**"
-      - ".agents/**"
-      - ".qwen/**"
-  workflow_dispatch: # cho phép bấm chạy tay trên tab Actions
+  workflow_dispatch:
 
 # Không chạy 2 lần deploy song song; deploy sau chờ deploy trước xong
 concurrency:
@@ -20,6 +13,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Bấm chạy trên nhánh khác sẽ bị bỏ qua: production chỉ build từ main
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}

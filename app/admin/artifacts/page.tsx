@@ -7,13 +7,9 @@ import { CATEGORY_GROUPS } from "@/lib/consts/categories";
 import {
   ARTIFACT_STATUSES,
   fieldSeverity,
-  hasKeywords,
-  keywordsHash,
-  KEYWORD_LOCALES,
   toIndexRow,
   type AdminArtifact,
   type AdminArtifactIndexRow,
-  type KeywordMap,
   type ArtifactStatus,
 } from "@/lib/adminTypes";
 
@@ -24,10 +20,6 @@ import {
   canGeocode,
   generateColors,
   generateGps,
-  canTokenize,
-  tokenizeMissing,
-  generateKeywords,
-  onTranslatorStatus,
 } from "../_components/tools";
 import {
   AdminTable,
@@ -63,8 +55,6 @@ type Form = {
   status: ArtifactStatus;
   category_ids: number[];
   collection_ids: number[];
-  keywords: KeywordMap;
-  keywords_hash: string | null;
 };
 
 const EMPTY: Form = {
@@ -83,8 +73,6 @@ const EMPTY: Form = {
   status: "PENDING",
   category_ids: [],
   collection_ids: [],
-  keywords: {},
-  keywords_hash: null,
 };
 
 function toForm(a: AdminArtifact): Form {
@@ -106,8 +94,6 @@ function toForm(a: AdminArtifact): Form {
     status: a.status,
     category_ids: [...a.category_ids].sort((x, y) => x - y),
     collection_ids: [...a.collection_ids].sort((x, y) => x - y),
-    keywords: { ...a.keywords_i18n },
-    keywords_hash: a.keywords_hash,
   };
 }
 
@@ -144,12 +130,6 @@ function fromForm(f: Form): AdminArtifact {
     status: f.status,
     category_ids: f.category_ids,
     collection_ids: f.collection_ids,
-    keywords_i18n: Object.fromEntries(
-      Object.entries(f.keywords || {})
-        .map(([k, v]) => [k, (v || "").trim()])
-        .filter(([, v]) => v),
-    ),
-    keywords_hash: f.keywords_hash ?? null,
   };
 }
 
@@ -215,12 +195,12 @@ export default function ArtifactsAdminPage() {
   const [busy, setBusy] = useState(false);
   const editor = useEditor<Form>("artifact");
   // Dialog tools: they only fill the form, Submit saves
-  const [tool, setTool] = useState<"colors" | "gps" | "tokenize" | null>(null);
+  const [tool, setTool] = useState<"colors" | "gps" | null>(null);
   const [gpsPlace, setGpsPlace] = useState("");
   const editingKey = editor.editing?.key;
   useEffect(() => setGpsPlace(""), [editingKey]);
 
-  async function runTool(id: "colors" | "gps" | "tokenize", fn: () => Promise<void>) {
+  async function runTool(id: "colors" | "gps", fn: () => Promise<void>) {
     setTool(id);
     try {
       await fn();
@@ -550,20 +530,6 @@ export default function ArtifactsAdminPage() {
               )}
             </Field>
 
-            <KeywordsSection
-              keywords={d.keywords || {}}
-              stale={hasKeywords(d.keywords) && d.keywords_hash !== keywordsHash(d.name, d.short_description)}
-              busy={tool === "tokenize"}
-              missing={tokenizeMissing(d)}
-              disabled={!!tool || !canTokenize(d)}
-              onChange={(keywords) => set({ keywords })}
-              onTokenize={() =>
-                runTool("tokenize", async () => {
-                  const k = await generateKeywords(d.name, d.short_description);
-                  set({ keywords: k.keywords_i18n, keywords_hash: k.keywords_hash });
-                })
-              }
-            />
           </div>
         </EditDialog>
       )}
@@ -682,75 +648,5 @@ function ToolButton({
     >
       {busy ? "Working…" : label}
     </button>
-  );
-}
-
-const KEYWORD_LABELS: Record<(typeof KEYWORD_LOCALES)[number], string> = {
-  en: "English",
-  fr: "Français",
-  zh: "中文",
-  ja: "日本語",
-  ko: "한국어",
-};
-
-function KeywordsSection({
-  keywords,
-  stale,
-  busy,
-  missing,
-  disabled,
-  onChange,
-  onTokenize,
-}: {
-  keywords: KeywordMap;
-  stale: boolean;
-  busy: boolean;
-  /** Fields the artifact still needs before it can be tokenized */
-  missing: string[];
-  disabled: boolean;
-  onChange: (k: KeywordMap) => void;
-  onTokenize: () => void;
-}) {
-  const [status, setStatus] = useState("");
-  useEffect(() => onTranslatorStatus(setStatus), []);
-
-  return (
-    <div className="rounded border border-slate-200 p-2 sm:col-span-2">
-      <div className="mb-1.5 flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-medium text-slate-600">Search keywords</span>
-        <span className="text-[11px] text-slate-400">(translations of name + short description, for cross-language search)</span>
-        {stale && (
-          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
-            stale: name / short description changed
-          </span>
-        )}
-        <span className="ml-auto flex items-center gap-2">
-          {busy && status && <span className="text-[11px] text-slate-500">{status}</span>}
-          <ToolButton
-            label="Tokenize"
-            busy={busy}
-            disabled={disabled}
-            title={
-              missing.length > 0
-                ? `Missing: ${missing.join(", ")}`
-                : "Translate name + short description into en / fr / zh / ja / ko (runs in this browser)"
-            }
-            onClick={onTokenize}
-          />
-        </span>
-      </div>
-      <div className="grid gap-1.5 sm:grid-cols-2">
-        {KEYWORD_LOCALES.map((l) => (
-          <label key={l} className="flex items-center gap-1.5">
-            <span className="w-14 shrink-0 text-[11px] text-slate-500">{KEYWORD_LABELS[l]}</span>
-            <input
-              className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs outline-none focus:border-slate-600"
-              value={keywords[l] || ""}
-              onChange={(e) => onChange({ ...keywords, [l]: e.target.value })}
-            />
-          </label>
-        ))}
-      </div>
-    </div>
   );
 }

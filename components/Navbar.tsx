@@ -82,6 +82,7 @@ export default function Navbar({
 
   // Locale switcher
   function switchLocale(newLocale: string) {
+    if (newLocale === locale) return;
     const segments = pathname.split("/");
     segments[1] = newLocale;
     router.push(segments.join("/"));

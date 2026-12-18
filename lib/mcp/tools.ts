@@ -30,7 +30,10 @@ import { BooksNotInstalled, MAX_BOOK_PAGES, MAX_BOOK_QUERIES, pageOut, reference
 import { artifactById, booksNamedIn, getSourceIndex, keyUnder, referencesOfHost, sourceHost, sourceKey } from "./sources";
 
 export const SITE_NAME = "Hàm Anh Các (含英閣)";
-export const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL || "https://btvh.vercel.app";
+/** The public site: static, on Cloudflare Pages. Same variable and default as next.config.ts. */
+export const siteUrl = () => (process.env.SITE_URL || "https://ham-anh-cac.pages.dev").replace(/\/$/, "");
+/** The static site has no language prefix: "/vi/artifact/1" -> "<site>/artifact/1". */
+export const sitePageUrl = (path: string) => siteUrl() + path.replace(/^\/(vi|en|fr|zh|ja|ko)(?=[/?#]|$)/, "");
 
 /** Raised for bad input or a missing item: returned to the agent as a tool error. */
 export class ToolError extends Error {}
@@ -69,9 +72,9 @@ function stringArg(v: unknown, name: string, max = 300): string {
 
 const truncate = (s: string, max: number) => (s.length > max ? `${s.slice(0, max).trimEnd()}…` : s);
 
-const artifactUrl = (locale: Locale, id: string) => `${siteUrl()}/${locale}/artifact/${id}`;
-const collectionUrl = (locale: Locale, id: string) => `${siteUrl()}/${locale}/collection/${id}`;
-const referencesUrl = (locale: Locale) => `${siteUrl()}/${locale}/references`;
+const artifactUrl = (locale: Locale, id: string) => sitePageUrl(`/${locale}/artifact/${id}`);
+const collectionUrl = (locale: Locale, id: string) => sitePageUrl(`/${locale}/collection/${id}`);
+const referencesUrl = (locale: Locale) => sitePageUrl(`/${locale}/references`);
 
 function summaryOut(a: ArtifactSummary, locale: Locale) {
   return {
@@ -149,7 +152,7 @@ async function searchArtifacts(args: Args, pageOverride?: number, filtersOverrid
       colors: filters.colors.length ? filters.colors : undefined,
       exclude_colors: filters.excludeColors.length ? filters.excludeColors : undefined,
     },
-    search_url: `${siteUrl()}${filterSetUrl(locale, filters)}`,
+    search_url: sitePageUrl(filterSetUrl(locale, filters)),
     items: result.items.map((a) => summaryOut(a, locale)),
     hint:
       result.total === 0
@@ -248,7 +251,7 @@ async function getMapArtifacts(args: Args) {
   const limit = intArg(args.limit, 50, 1, 200);
   return {
     total: inBox.length,
-    map_url: `${siteUrl()}/${locale}/map`,
+    map_url: sitePageUrl(`/${locale}/map`),
     items: inBox.slice(0, limit).map((a) => ({
       id: a.id,
       name: a.name,
@@ -272,7 +275,7 @@ async function getSiteStats(args: Args) {
     .map(({ id, count }) => ({ id, name: getCategoryNames([id], locale), artifact_count: count }));
   return {
     site: SITE_NAME,
-    url: `${siteUrl()}/${locale}`,
+    url: siteUrl(),
     artifact_count: stats.total,
     collection_count: cols.length,
     top_categories: top,
@@ -475,7 +478,7 @@ async function conceptBrief(args: Args) {
       maxFacts: intArg(args.max_facts, 24, 1, MAX_BRIEF_FACTS),
       locale,
     },
-    { artifactUrl, collectionUrl, referencesUrl, siteUrl },
+    { artifactUrl, collectionUrl, referencesUrl, sitePageUrl },
   );
 }
 
@@ -520,7 +523,7 @@ async function compareArtifacts(args: Args) {
 async function openUrl(args: Args) {
   const raw = stringArg(args.url, "url", 2000);
   const t = parseSiteUrl(raw);
-  if (!t) throw new ToolError("Not a valid link. Give a link of this site, e.g. " + `${siteUrl()}/vi/artifact/1`);
+  if (!t) throw new ToolError("Not a valid link. Give a link of this site, e.g. " + `${siteUrl()}/artifact/1`);
   const base = { locale: t.locale };
   switch (t.kind) {
     case "artifact":
@@ -668,7 +671,7 @@ Returns summaries with a page url for each artifact; call get_artifact for the f
   {
     name: "list_references",
     title: "List the Library (research books, museums, sources)",
-    description: `The Library of ${SITE_NAME} (${siteUrl()}/vi/references): old books and research works (mostly French and Vietnamese, some Hán văn), museums, fan pages, groups and online resources the archive draws on. Filter by kind, language (fr, vi, en, lzh) or words of the title/author. Metadata only, with a link when the work is online and how many artifacts cite it.`,
+    description: `The Library of ${SITE_NAME} (${siteUrl()}/references): old books and research works (mostly French and Vietnamese, some Hán văn), museums, fan pages, groups and online resources the archive draws on. Filter by kind, language (fr, vi, en, lzh) or words of the title/author. Metadata only, with a link when the work is online and how many artifacts cite it.`,
     inputSchema: {
       type: "object",
       properties: {

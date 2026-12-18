@@ -27,9 +27,8 @@
  * MIN_RELATIVE_SCORE of the best one are dropped (weak description-only hits
  * when the query clearly names something).
  *
- * Cross-language: the "keywords" field holds the admin "Tokenize" translations
- * (en / fr / zh / ja / ko, lib/searchKeywords.ts) and the category names in
- * every locale. Chinese / Japanese / Korean have no spaces between words, so
+ * Cross-language: the "keywords" field holds the category names in every
+ * locale. Chinese / Japanese / Korean have no spaces between words, so
  * CJK text is indexed as character bigrams ("銅鼓" -> "銅鼓", "青銅器" ->
  * "青銅", "銅器") and a CJK query run is ONE term that matches by the share of
  * its bigrams found (>= CJK_MIN_OVERLAP), not word by word.
@@ -38,7 +37,6 @@
 import type { Artifact } from "@/contexts/artifact";
 import type { Locale } from "@/lib/lang";
 import { getCategoryNames } from "@/lib/consts/categories";
-import { artifactKeywords } from "@/lib/searchKeywords";
 
 // ------------------------------------------------------------ text helpers
 /** Remove Vietnamese (and other Latin) diacritics: "Đồng" -> "Dong". */
@@ -154,8 +152,9 @@ export type SearchIndex = {
 function fieldText(a: Artifact, key: FieldKey, locale: Locale): string {
   if (key === "categories") return getCategoryNames(a.categories, locale);
   if (key === "keywords") {
-    const names = ALL_LOCALES.filter((l) => l !== locale).map((l) => getCategoryNames(a.categories, l));
-    return [artifactKeywords.get(a) || "", ...names].join(" ");
+    return ALL_LOCALES.filter((l) => l !== locale)
+      .map((l) => getCategoryNames(a.categories, l))
+      .join(" ");
   }
   return (a[key] as string | undefined) || "";
 }

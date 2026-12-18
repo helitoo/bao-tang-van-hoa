@@ -142,7 +142,7 @@ if (process.env.BOOKS_PG) {
       if not exists (select from pg_roles where rolname = 'anon') then create role anon; end if;
       if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
     end $$;`);
-  const mig = spawnSync("psql", [process.env.BOOKS_PG, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-f", path.join(root, "supabase/migrations/20261210000000_books.sql")], { encoding: "utf8" });
+  const mig = spawnSync("psql", [process.env.BOOKS_PG, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-f", path.join(root, "supabase/migrations/20261221000000_books.sql")], { encoding: "utf8" });
   check("migration runs on Postgres", mig.status === 0, mig.stderr);
   const run = (file) =>
     spawnSync("psql", [process.env.BOOKS_PG, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-f", file], { encoding: "utf8" });

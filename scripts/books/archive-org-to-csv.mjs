@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Turns the OCR of one archive.org book into two CSV files that match the
-// tables of supabase/migrations/20261210000000_books.sql:
+// tables of supabase/migrations/20261221000000_books.sql:
 //   book.sql        both inserts in one file for the Supabase SQL editor
 //   books.csv       one row, imported first (the id is made by Supabase)
 //   book_pages.csv  one row per scanned page, with the id given by --book-id
