@@ -32,11 +32,10 @@ Biến môi trường:
 - `next/link` thành `<a>`, và bỏ tiền tố `/vi`.
 - `next/navigation` đọc từ `window.location`.
 - `@/lib/lang` chỉ còn tiếng Việt.
-- `@/lib/clientIndex` lấy hiện vật ngẫu nhiên qua RPC.
 
-Tìm kiếm (`components/Search.tsx`) và Đã lưu (`components/Saved.tsx`) gọi các RPC `search_artifacts` và `artifact_cards` của Supabase bằng publishable key.
+Tìm kiếm (`components/search/Search.tsx`), Đã lưu (`components/Saved.tsx`) và nút Ngẫu nhiên (`components/RandomArtifactButton.tsx`) gọi các RPC `search_artifacts`, `artifact_cards`, `random_artifact_id` của Supabase bằng publishable key.
 
-`views/` là bản sao các `app/[locale]/**/page.tsx`, nhận dữ liệu qua props. Khi chuyển hẳn sang site tĩnh, `app/[locale]` sẽ bị xóa và `views/` trở thành nguồn duy nhất.
+`views/` là các trang, nhận dữ liệu qua props; `components/` là các component riêng của site (trang hiện vật, tìm kiếm, bản đồ…). App Next trên Vercel không còn trang công khai nào.
 
 ## Giới hạn được kiểm tra khi build
 

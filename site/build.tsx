@@ -11,7 +11,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { renderToString } from "react-dom/server";
-import type { Metadata } from "next";
 
 import type { Artifact, CollectionWithArtifacts } from "@/contexts/artifact";
 import {
@@ -26,17 +25,7 @@ import {
 } from "@/lib/serverArtifacts";
 import { getSourceImgUrl } from "@/lib/imgProcessor";
 import { getCategoryName } from "@/lib/consts/categories";
-import { GET as llmsTxt } from "@/app/llms.txt/route";
-import { GET as llmsFullTxt } from "@/app/llms-full.txt/route";
-import * as badgeMeta from "@/app/[locale]/badge/layout";
-import * as downloadMeta from "@/app/[locale]/download/layout";
-import * as referencesMeta from "@/app/[locale]/references/layout";
-import * as supportingMeta from "@/app/[locale]/supporting/layout";
-import * as timelineMeta from "@/app/[locale]/timeline/layout";
-import * as savedMeta from "@/app/[locale]/saved/layout";
-import * as searchMeta from "@/app/[locale]/search/layout";
-import * as collectionMeta from "@/app/[locale]/collection/layout";
-import * as mapMeta from "@/app/[locale]/map/layout";
+import { llmsTxt, llmsFullTxt } from "./llms";
 
 import { __setServerPath } from "./shims/navigation";
 import { relatedForAll } from "./related";
@@ -137,7 +126,7 @@ const SITE_KEYWORDS = [
   "Bảo vật quốc gia",
 ];
 
-/** <head> tags, as Next built them from app/[locale]/layout.tsx + each page's metadata. */
+/** <head> tags: site-wide defaults + the page's own title, description, image. */
 function headTags(m: Meta): string {
   const title = m.title ? `${m.title} | ${dict.museum_name}` : dict.museum_name;
   const url = `${SITE}${m.path}`;
@@ -200,23 +189,54 @@ function page(view: ViewName, props: object, meta: Meta, assets: Assets): string
   );
 }
 
-/** Metadata from an app/[locale]/x/layout.tsx -> Meta (title, description, robots). */
-async function fromLayout(
-  mod: { generateMetadata: (p: { params: Promise<{ locale: string }> }) => Promise<Metadata> },
-  pathName: string,
-): Promise<Meta> {
-  const md = await mod.generateMetadata({ params: Promise.resolve({ locale: "vi" }) });
-  const robots = md.robots;
-  return {
-    title: typeof md.title === "string" ? md.title : undefined,
-    description: md.description || dict.footer_desc,
-    path: pathName,
-    noindex: typeof robots === "object" && robots !== null && robots.index === false,
-  };
-}
+/** Title + description of the pages without data (were the app/[locale]/x/layout.tsx metadata). */
+const PAGE_META: Record<string, Omit<Meta, "path">> = {
+  "/collection": {
+    title: dict.nav_collection,
+    description:
+      dict.collection_page_desc ||
+      "Khám phá các bộ sưu tập chuyên đề về di sản, mỹ thuật, tài liệu cổ và văn hóa Việt Nam tại Hàm Anh Các.",
+  },
+  "/map": {
+    title: dict.nav_map,
+    description:
+      "Bản đồ số tương tác định vị các công trình kiến trúc cổ, di tích lịch sử và danh lam văn hóa trải dài khắp Việt Nam.",
+  },
+  "/search": {
+    title: dict.nav_search,
+    description:
+      "Kho lưu trữ và tra cứu số hóa hiện vật văn hóa, lịch sử và cổ vật Việt Nam theo danh mục, niên đại và màu sắc.",
+  },
+  "/saved": {
+    title: dict.nav_saved,
+    description: "Danh sách hiện vật đã lưu trong bộ sưu tập cá nhân",
+    noindex: true,
+  },
+  "/timeline": {
+    title: dict.timeline_title || dict.nav_timeline,
+    description:
+      "Sơ đồ niên biểu tham quan lịch sử Việt Nam qua các triều đại dựng nước, giữ nước và các mốc thời kỳ lịch sử tiêu biểu.",
+  },
+  "/badge": {
+    title: dict.nav_badge,
+    description:
+      "Hệ thống huy hiệu văn hóa và chứng nhận thành tích khám phá các bảo vật, di sản văn hóa Việt Nam.",
+  },
+  "/references": {
+    title: dict.nav_references,
+    description:
+      "Thư viện tư liệu số, cổ thư, điển tịch, hệ thống bảo tàng và cộng đồng nghiên cứu cổ phong di sản văn hóa Việt Nam.",
+  },
+  "/supporting": { title: dict.contribute_title, description: dict.contribute_meta_desc },
+  "/download": {
+    title: dict.nav_download,
+    description:
+      "Tải dữ liệu mở (Open Data) về kho lưu trữ hiện vật văn hóa Việt Nam dưới định dạng CSV hoặc TXT phục vụ nghiên cứu và AI Prompting.",
+  },
+};
+const pageMeta = (p: string): Meta => ({ ...PAGE_META[p], path: p });
 
 function artifactMeta(a: Artifact): Meta {
-  // Same fields as generateMetadata in app/[locale]/artifact/[aid]/page.tsx
   return {
     title: `${a.name} (${a.artifact_date || "Cổ vật di sản"})`,
     description: a.short_description || a.description?.slice(0, 160) || dict.footer_desc,
@@ -238,7 +258,6 @@ function artifactMeta(a: Artifact): Meta {
 }
 
 function collectionMetaOf(c: CollectionWithArtifacts, total: number, page: number): Meta {
-  // Same fields as generateMetadata in app/[locale]/collection/[cid]/page.tsx
   return {
     title: `${c.name}${page > 1 ? ` (trang ${page})` : ""} | ${dict.nav_collection}`,
     description:
@@ -261,15 +280,6 @@ function synthesize(real: Artifact[], total: number): Artifact[] {
     out.push({ ...src, id: String(maxId + k), name: `${src.name} #${k}` });
   }
   return out.sort((x, y) => Number(y.id) - Number(x.id));
-}
-
-/** Links on the site use /vi/... in shared code: the text files get the site's own URLs. */
-function siteUrls(text: string): string {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "";
-  return text
-    .split(`${base}/api/`)
-    .join(`${API}/api/`)
-    .replace(new RegExp(`${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/vi(?=[/"'\\s)<?#]|$)`, "g"), base);
 }
 
 // ------------------------------------------------------------------ main
@@ -345,27 +355,22 @@ async function main() {
     page(
       "collections",
       { collections: collectionSummaries },
-      await fromLayout(collectionMeta, "/collection"),
+      pageMeta("/collection"),
       assets,
     ),
   );
-  const single: [ViewName, string, Parameters<typeof fromLayout>[0], object?][] = [
-    ["map", "/map", mapMeta],
-    ["search", "/search", searchMeta],
-    ["saved", "/saved", savedMeta],
-    ["timeline", "/timeline", timelineMeta],
-    ["badge", "/badge", badgeMeta],
-    ["references", "/references", referencesMeta],
-    ["supporting", "/supporting", supportingMeta],
-    [
-      "download",
-      "/download",
-      downloadMeta,
-      { latestPublicDate: latest?.public_date, totalArtifacts: stats.total },
-    ],
+  const single: [ViewName, string, object?][] = [
+    ["map", "/map"],
+    ["search", "/search"],
+    ["saved", "/saved"],
+    ["timeline", "/timeline"],
+    ["badge", "/badge"],
+    ["references", "/references"],
+    ["supporting", "/supporting"],
+    ["download", "/download", { latestPublicDate: latest?.public_date, totalArtifacts: stats.total }],
   ];
-  for (const [view, p, meta, props] of single) {
-    write(`${p.slice(1)}.html`, page(view, props || {}, await fromLayout(meta, p), assets));
+  for (const [view, p, props] of single) {
+    write(`${p.slice(1)}.html`, page(view, props || {}, pageMeta(p), assets));
   }
   write(
     "404.html",
@@ -400,8 +405,8 @@ async function main() {
 
   // Data and text files
   write("data/map.json", JSON.stringify(toMapArtifacts(artifacts)));
-  write("llms.txt", siteUrls(await (await llmsTxt()).text()));
-  write("llms-full.txt", siteUrls(await (await llmsFullTxt()).text()));
+  write("llms.txt", llmsTxt(SITE, API));
+  write("llms-full.txt", llmsFullTxt(SITE, realArtifacts));
 
   const urls: { loc: string; lastmod?: string }[] = [
     "",

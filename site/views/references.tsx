@@ -9,11 +9,10 @@ import {
   refGroups,
   refRes,
   refBooks,
-} from "@/app/[locale]/references/refs";
-import ReferenceSection from "@/app/[locale]/references/ReferenceSection";
+} from "@/site/components/references/refs";
+import ReferenceSection from "@/site/components/references/ReferenceSection";
 import { PageTitle, dict } from "./common";
 
-/** app/[locale]/references/page.tsx */
 export default function References() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-16 min-h-[calc(100vh-5rem)]">

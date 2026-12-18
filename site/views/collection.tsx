@@ -17,7 +17,6 @@ export type CollectionProps = {
 export const collectionPath = (id: string, page: number) =>
   page > 1 ? `/collection/${id}/${page}` : `/collection/${id}`;
 
-/** app/[locale]/collection/[cid]/page.tsx */
 export default function Collection({ collection, total, page, pages }: CollectionProps) {
   const path = collectionPath(collection.id, page);
   return (

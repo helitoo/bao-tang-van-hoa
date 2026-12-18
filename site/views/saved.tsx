@@ -2,7 +2,6 @@ import Link from "next/link";
 import Saved from "../components/Saved";
 import { dict, locale } from "./common";
 
-/** app/[locale]/saved/page.tsx */
 export default function SavedPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-12">

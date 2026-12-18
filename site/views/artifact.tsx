@@ -1,13 +1,12 @@
 import Link from "next/link";
 import type { Artifact as ArtifactData, RelatedArtifacts } from "@/contexts/artifact";
-import Artifact from "@/app/[locale]/artifact/[aid]/Artifact";
+import Artifact from "@/site/components/artifact/Artifact";
 import { getSourceImgUrl } from "@/lib/imgProcessor";
 import { getCategoryNames } from "@/lib/consts/categories";
 import { JsonLd, SITE, breadcrumbLd, dict, locale } from "./common";
 
 export type ArtifactProps = { artifact: ArtifactData; related: RelatedArtifacts };
 
-/** app/[locale]/artifact/[aid]/page.tsx */
 export default function ArtifactPage({ artifact, related }: ArtifactProps) {
   const sourceUrls = [...(artifact.sources || []), ...(artifact.supporting_images || [])].filter(
     (s) => s.startsWith("http://") || s.startsWith("https://"),

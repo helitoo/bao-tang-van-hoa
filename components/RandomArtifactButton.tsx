@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Locale } from "@/lib/lang";
-import { peekIndex } from "@/lib/clientIndex";
+import { rpc } from "@/site/rpc";
 import LoadingOverlay from "@/components/LoadingOverlay";
 
 export default function RandomArtifactButton({ locale }: { locale: Locale }) {
@@ -14,22 +14,13 @@ export default function RandomArtifactButton({ locale }: { locale: Locale }) {
   const [isNavigating, startTransition] = useTransition();
   const busy = isPicking || isNavigating;
 
-  // Picks from the search index when this browser already has it (no server
-  // call); otherwise the server picks, so a visitor never downloads the index for this
+  // One public artifact picked by the database (RPC random_artifact_id)
   const pickRandom = async () => {
     if (busy) return;
     setIsPicking(true);
     try {
-      const artifacts = await peekIndex();
-      let id = artifacts?.length
-        ? artifacts[Math.floor(Math.random() * artifacts.length)].id
-        : undefined;
-      if (!id) {
-        const res = await fetch("/api/random", { cache: "no-store" });
-        if (!res.ok) return;
-        ({ id } = (await res.json()) as { id?: string });
-      }
-      if (id) {
+      const id = await rpc<number | null>("random_artifact_id");
+      if (id != null) {
         startTransition(() => {
           router.push(`/${locale}/artifact/${id}`);
         });

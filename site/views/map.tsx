@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import type { MapArtifact } from "@/contexts/artifact";
-import MapPageClient from "@/app/[locale]/map/MapPageClient";
+import MapPageClient from "@/site/components/map/MapPageClient";
 import { dict, locale } from "./common";
 
-/** app/[locale]/map/page.tsx: the markers are a separate file (/data/map.json), not in the HTML. */
+/** The map markers are a separate file (/data/map.json), not in the HTML. */
 export default function MapPage() {
   const [artifacts, setArtifacts] = useState<MapArtifact[] | null>(null);
   useEffect(() => {

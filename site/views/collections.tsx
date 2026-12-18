@@ -1,10 +1,9 @@
 import type { CollectionSummary } from "@/contexts/artifact";
-import CollectionClient from "@/app/[locale]/collection/CollectionClient";
+import CollectionClient from "@/site/components/collection/CollectionClient";
 import { JsonLd, PageTitle, SITE, breadcrumbLd, dict, locale } from "./common";
 
 export type CollectionsProps = { collections: CollectionSummary[] };
 
-/** app/[locale]/collection/page.tsx */
 export default function Collections({ collections }: CollectionsProps) {
   const name = dict.nav_collection || "Bộ sưu tập";
   return (
