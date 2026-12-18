@@ -1,8 +1,6 @@
 /**
  * Shared data types. Server components page / aggregate the artifact list
- * (lib/serverArtifacts.ts) and pass only the slices each page needs. The one
- * exception is the search index (/api/search-index, IndexArtifact), which the
- * browser downloads once and keeps in IndexedDB (lib/clientIndex.ts).
+ * (lib/serverArtifacts.ts) and pass only the slices each page needs.
  */
 
 export type Artifact = {
@@ -88,14 +86,6 @@ export type IndexArtifact = Pick<
   | "location"
   | "colors"
 >;
-
-/** /api/search-index: the browser-side copy, stored in IndexedDB by version. */
-export type SearchIndexPayload = {
-  version: string;
-  artifacts: IndexArtifact[];
-  /** artifact id -> multilingual keywords (lib/searchKeywords.ts) */
-  keywords: Record<string, string>;
-};
 
 export type SearchPage = {
   items: ArtifactSummary[];

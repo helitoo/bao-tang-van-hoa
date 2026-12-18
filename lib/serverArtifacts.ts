@@ -10,7 +10,6 @@ import type {
   HomeStats,
   MapArtifact,
   RelatedArtifacts,
-  SearchIndexPayload,
   SearchPage,
 } from "@/contexts/artifact";
 import { getSupabase } from "@/lib/supabase";
@@ -19,7 +18,6 @@ import { CATEGORY_ID } from "@/lib/consts/categories";
 import { parseExplicitCoords } from "@/lib/geoCoords";
 import similarityScore from "@/lib/fuzzySearching";
 import { getFilteredArtifacts } from "@/lib/getFilteredArtifacts";
-import { artifactKeywords } from "@/lib/searchKeywords";
 import { SEARCH_PAGE_SIZE } from "@/lib/searchFilters";
 
 /**
@@ -36,8 +34,7 @@ import { SEARCH_PAGE_SIZE } from "@/lib/searchFilters";
  * 3. A last-known-good copy in memory, served if Supabase is unreachable.
  *
  * Pages receive only what they render: aggregated home stats, card
- * summaries, map markers... Search, /saved and the random button run in the
- * browser on /api/search-index (getSearchIndexServer, lib/clientIndex.ts).
+ * summaries, map markers...
  */
 
 // One week: every expiry re-renders each crawled page (~18 ISR write units each). Publish refreshes at once.
@@ -173,59 +170,6 @@ const fetchArtifactPage = unstable_cache(
   { revalidate: DATA_REVALIDATE_SECONDS, tags: [ARTIFACTS_TAG] },
 );
 
-// Multilingual search keywords (admin "Tokenize"), read separately from the
-// artifacts so a failure here (e.g. column not migrated yet) never breaks the
-// site: search then simply runs without them.
-const KEYWORD_PAGE_SIZE = 1000;
-
-const fetchKeywordPage = unstable_cache(
-  async (page: number): Promise<{ items: [string, string][]; rawCount: number }> => {
-    const from = page * KEYWORD_PAGE_SIZE;
-    const { data, error } = await getSupabase()
-      .from("artifacts")
-      .select("id, keywords_i18n")
-      .eq("status", "ACTIVE")
-      .order("id", { ascending: false })
-      .range(from, from + KEYWORD_PAGE_SIZE - 1)
-      .returns<{ id: number; keywords_i18n: Record<string, unknown> | null }[]>();
-    if (error) throw new Error(`Supabase keywords page ${page}: ${error.message}`);
-    const rows = data || [];
-    const items: [string, string][] = [];
-    for (const row of rows) {
-      const text = Object.values(row.keywords_i18n || {})
-        .filter((v): v is string => typeof v === "string")
-        .join(" ")
-        .trim();
-      if (text) items.push([String(row.id), text]);
-    }
-    return { items, rawCount: rows.length };
-  },
-  ["supabase-artifact-keywords-v1"],
-  { revalidate: DATA_REVALIDATE_SECONDS, tags: [ARTIFACTS_TAG] },
-);
-
-let lastGoodKeywords: Map<string, string> = new Map();
-// Failures are not cached by unstable_cache: wait before asking again
-const KEYWORD_RETRY_MS = 10 * 60 * 1000;
-let keywordsFailedAt = 0;
-
-async function fetchKeywordsServer(): Promise<Map<string, string>> {
-  if (Date.now() - keywordsFailedAt < KEYWORD_RETRY_MS) return lastGoodKeywords;
-  try {
-    const all = new Map<string, string>();
-    for (let page = 0; page < MAX_ARTIFACT_PAGES; page++) {
-      const { items, rawCount } = await fetchKeywordPage(page);
-      for (const [id, text] of items) all.set(id, text);
-      if (rawCount < KEYWORD_PAGE_SIZE) break;
-    }
-    lastGoodKeywords = all;
-  } catch (err) {
-    keywordsFailedAt = Date.now();
-    console.error("Error fetching search keywords from Supabase:", err);
-  }
-  return lastGoodKeywords;
-}
-
 let lastGoodArtifacts: Artifact[] | null = null;
 let lastGoodSignature = "";
 
@@ -252,13 +196,8 @@ export const fetchArtifactsServer = cache(async (): Promise<Artifact[]> => {
     // The Data Cache hands back fresh copies on every request. Returning the
     // previous array when nothing changed keeps derived structures keyed by
     // it (the search index in lib/search.ts) warm across requests.
-    const keywords = await fetchKeywordsServer();
-    const signature = `${signatureOf(all)}|${signatureOf([...keywords])}`;
+    const signature = signatureOf(all);
     if (lastGoodArtifacts && signature === lastGoodSignature) return lastGoodArtifacts;
-    for (const a of all) {
-      const text = keywords.get(a.id);
-      if (text) artifactKeywords.set(a, text);
-    }
     lastGoodArtifacts = all;
     lastGoodSignature = signature;
     return all;
@@ -267,42 +206,6 @@ export const fetchArtifactsServer = cache(async (): Promise<Artifact[]> => {
     return lastGoodArtifacts || [];
   }
 });
-
-/**
- * Everything the browser needs to search, list saved cards and pick a random
- * artifact on its own (/api/search-index). `version` is the content
- * fingerprint, so the browser can tell whether its IndexedDB copy is current.
- */
-export async function getSearchIndexServer(): Promise<SearchIndexPayload> {
-  const artifacts = await fetchArtifactsServer();
-  const keywords: Record<string, string> = {};
-  for (const a of artifacts) {
-    const text = artifactKeywords.get(a);
-    if (text) keywords[a.id] = text;
-  }
-  return {
-    version: await getDataVersionServer(),
-    artifacts: artifacts.map((a) => ({
-      id: a.id,
-      name: a.name,
-      short_description: a.short_description,
-      description: a.description,
-      categories: a.categories,
-      main_image: a.main_image,
-      author: a.author,
-      artifact_date: a.artifact_date,
-      location: a.location,
-      colors: a.colors,
-    })),
-    keywords,
-  };
-}
-
-/** Content fingerprint of the public data (/api/data-version). */
-export async function getDataVersionServer(): Promise<string> {
-  await fetchArtifactsServer();
-  return lastGoodSignature;
-}
 
 export async function getArtifactByIdServer(
   id: string,

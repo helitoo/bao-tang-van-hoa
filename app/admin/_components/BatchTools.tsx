@@ -14,7 +14,7 @@ import {
 
 import { isConflict, useAdminFetch, usePublish } from "./AdminGate";
 import { Thumb } from "./ui";
-import { generateColors, generateGps, generateKeywords, onTranslatorStatus } from "./tools";
+import { generateColors, generateGps } from "./tools";
 
 /**
  * Sidebar of the artifacts page: fills the missing data of every artifact
@@ -24,7 +24,7 @@ import { generateColors, generateGps, generateKeywords, onTranslatorStatus } fro
  */
 type ToolId = BatchToolId;
 type Patch = Partial<
-  Pick<AdminArtifact, "colors" | "coordinates" | "keywords_i18n" | "keywords_hash" | "updated_at">
+  Pick<AdminArtifact, "colors" | "coordinates" | "updated_at">
 >;
 
 const CHUNK = 50;
@@ -33,10 +33,6 @@ const CHUNK = 50;
 const TOOLS: Record<ToolId, { title: string; scope: string }> = {
   colors: { title: "Generate colors", scope: "Has an image, no colors" },
   gps: { title: "Generate GPS", scope: "Architecture + has a location, no coordinates" },
-  tokenize: {
-    title: "Tokenize",
-    scope: "Has image, name, category, description + short description; no keywords, or name / short description changed",
-  },
 };
 
 export default function BatchTools({
@@ -54,7 +50,6 @@ export default function BatchTools({
   const [progress, setProgress] = useState({ done: 0, total: 0, ok: 0 });
   const [current, setCurrent] = useState<AdminArtifact | null>(null);
   const [log, setLog] = useState<string[]>([]);
-  const [modelStatus, setModelStatus] = useState("");
   const stop = useRef(false);
   const logBox = useRef<HTMLDivElement>(null);
 
@@ -75,7 +70,6 @@ export default function BatchTools({
     [todo],
   );
 
-  useEffect(() => onTranslatorStatus(setModelStatus), []);
   useEffect(() => {
     logBox.current?.scrollTo(0, logBox.current.scrollHeight);
   }, [log]);
@@ -96,12 +90,8 @@ export default function BatchTools({
       const colors = await generateColors(fetchJson, a.main_image_url || "");
       return { patch: { colors }, note: colors.join(" ") };
     }
-    if (tool === "gps") {
-      const r = await generateGps(fetchJson, a.name, a.location);
-      return r ? { patch: { coordinates: r.coordinates }, note: `${r.coordinates.join(", ")} ← ${r.place}` } : null;
-    }
-    const k = await generateKeywords(a.name, a.short_description);
-    return { patch: k, note: k.keywords_i18n.en || "" };
+    const r = await generateGps(fetchJson, a.name, a.location);
+    return r ? { patch: { coordinates: r.coordinates }, note: `${r.coordinates.join(", ")} ← ${r.place}` } : null;
   }
 
   async function run(tool: ToolId) {
@@ -197,7 +187,6 @@ export default function BatchTools({
               Run
             </button>
           )}
-          {t === "tokenize" && modelStatus && <div className="mt-1 text-[11px] text-slate-500">{modelStatus}</div>}
         </div>
       ))}
 

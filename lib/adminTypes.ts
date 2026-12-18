@@ -24,46 +24,7 @@ export interface AdminArtifact {
   status: ArtifactStatus;
   category_ids: number[];
   collection_ids: number[];
-  keywords_i18n: KeywordMap;
-  keywords_hash: string | null;
 }
-
-// ------------------------------------------------------ search keywords
-/** Languages the "Tokenize" tool translates the Vietnamese text into. */
-export const KEYWORD_LOCALES = ["en", "fr", "zh", "ja", "ko"] as const;
-export type KeywordLocale = (typeof KEYWORD_LOCALES)[number];
-export type KeywordMap = Partial<Record<KeywordLocale, string>>;
-
-/** The Vietnamese text that gets translated: "name. short description". */
-export function keywordsSource(name: string | null, shortDescription: string | null): string {
-  const parts = [name, shortDescription].map((s) => (s || "").trim()).filter(Boolean);
-  return parts.join(". ");
-}
-
-/** FNV-1a of the source text: keywords whose hash differs are stale. */
-export function keywordsHash(name: string | null, shortDescription: string | null): string {
-  const text = keywordsSource(name, shortDescription);
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(36);
-}
-
-/** Keeps known languages with non-empty text (trimmed, max 500 chars). */
-export function cleanKeywords(v: unknown): KeywordMap {
-  const out: KeywordMap = {};
-  if (!v || typeof v !== "object") return out;
-  for (const k of KEYWORD_LOCALES) {
-    const s = (v as Record<string, unknown>)[k];
-    if (typeof s === "string" && s.trim()) out[k] = s.trim().slice(0, 500);
-  }
-  return out;
-}
-
-export const hasKeywords = (k: KeywordMap | null | undefined) =>
-  !!k && KEYWORD_LOCALES.some((l) => !!k[l]);
 
 export interface AdminCollection {
   id: number | null;
@@ -115,44 +76,14 @@ export function canGeocode(categoryIds: number[], location: string | null) {
   return categoryIds.includes(CATEGORY_ID.kt) && !!(location || "").trim();
 }
 
-type TokenizeInput = {
-  name: string | null;
-  short_description: string | null;
-  description: string | null;
-  main_image_url: string | null;
-  category_ids: number[];
-};
-
-const filled = (s: string | null) => !!(s || "").trim();
-
-/**
- * Tokenize applies only to complete artifacts: image, name, at least one
- * category, description and short description. Returns the missing fields.
- */
-export function tokenizeMissing(a: TokenizeInput): string[] {
-  const missing: string[] = [];
-  if (!filled(a.main_image_url)) missing.push("image");
-  if (!filled(a.name)) missing.push("name");
-  if (a.category_ids.length === 0) missing.push("category");
-  if (!filled(a.description)) missing.push("description");
-  if (!filled(a.short_description)) missing.push("short description");
-  return missing;
-}
-
-export const canTokenize = (a: TokenizeInput) => tokenizeMissing(a).length === 0;
-
-export const keywordsStale = (a: Pick<AdminArtifact, "name" | "short_description" | "keywords_i18n" | "keywords_hash">) =>
-  hasKeywords(a.keywords_i18n) && a.keywords_hash !== keywordsHash(a.name, a.short_description);
-
 // ------------------------------------------------------- batch tools
-export const BATCH_TOOLS = ["colors", "gps", "tokenize"] as const;
+export const BATCH_TOOLS = ["colors", "gps"] as const;
 export type BatchToolId = (typeof BATCH_TOOLS)[number];
 
 /** Whether a batch tool still has work to do on this artifact. */
 export const BATCH_NEEDS: Record<BatchToolId, (a: AdminArtifact) => boolean> = {
   colors: (a) => !!a.main_image_url?.trim() && isEmpty(a.colors),
   gps: (a) => canGeocode(a.category_ids, a.location) && isEmpty(a.coordinates),
-  tokenize: (a) => canTokenize(a) && (!hasKeywords(a.keywords_i18n) || keywordsStale(a)),
 };
 
 // ------------------------------------------------------- table index
