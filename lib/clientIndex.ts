@@ -62,7 +62,7 @@ function rememberVersion(version: string | null) {
   } catch {}
 }
 
-function use(payload: SearchIndexPayload): Artifact[] {
+function adopt(payload: SearchIndexPayload): Artifact[] {
   // shortcut: search only reads the IndexArtifact fields, so the rest stay undefined;
   // widen lib/search.ts to IndexArtifact if it ever reads another field.
   const artifacts = payload.artifacts as Artifact[];
@@ -85,18 +85,18 @@ async function load(): Promise<Artifact[]> {
     rememberVersion(wanted);
   }
   // Version unknown (offline, error): an older copy beats no search at all
-  if (stored && (!wanted || stored.version === wanted)) return use(stored);
+  if (stored && (!wanted || stored.version === wanted)) return adopt(stored);
 
   const res = await fetch("/api/search-index").catch(() => null);
   if (!res?.ok) {
-    if (stored) return use(stored);
+    if (stored) return adopt(stored);
     throw new Error(`search index: ${res?.status ?? "network error"}`);
   }
   const fresh = (await res.json()) as SearchIndexPayload;
   idb("readwrite", (s) => s.put(fresh, INDEX_KEY)).catch(() => {});
   // Stale index (still revalidating on the CDN): check the version again next time
   if (fresh.version !== wanted) rememberVersion(null);
-  return use(fresh);
+  return adopt(fresh);
 }
 
 /** The full index, downloading it only when no current copy is stored. */
@@ -119,5 +119,5 @@ export async function peekIndex(): Promise<Artifact[] | null> {
   const wanted = sessionVersion();
   if (!wanted) return null;
   const stored = await readStored();
-  return stored && stored.version === wanted ? use(stored) : null;
+  return stored && stored.version === wanted ? adopt(stored) : null;
 }
