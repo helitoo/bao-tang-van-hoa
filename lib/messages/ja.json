@@ -189,5 +189,11 @@
   "mcp_tool_get_collection": "コレクションの説明と収録遺物。",
   "mcp_tool_list_categories": "カテゴリ（宗教・ジャンル・王朝・地域）とカラーパレット。",
   "mcp_tool_get_map_artifacts": "地図座標のある史跡・建築。",
-  "mcp_tool_get_site_stats": "概要：遺物数、コレクション数、主なカテゴリ。"
+  "mcp_tool_get_site_stats": "概要：遺物数、コレクション数、主なカテゴリ。",
+  "mcp_tool_list_references": "図書館：古書、博物館、研究ページやグループと、それを出典とする遺物の数。",
+  "mcp_tool_get_reference": "図書館の資料 1 件と、それを出典とする遺物、本のページを収めたコレクション。",
+  "mcp_tool_search_sources": "特定のサイトや出典リンクから取られた遺物。",
+  "mcp_tool_search_book_pages": "古書をページ単位で検索し、本文・ページ番号・ページ画像を返します。",
+  "mcp_tool_build_concept_brief": "テーマ別の素材：遺物、リンク付きでそのまま引用した事実、関連資料。",
+  "mcp_tool_compare_artifacts": "遺物 2〜6 点を並べて比較：年代、場所、共通・相違するカテゴリ。"
 }

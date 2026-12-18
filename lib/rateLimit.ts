@@ -40,3 +40,24 @@ export function clientIp(headers: Headers): string {
     "unknown"
   );
 }
+
+/**
+ * Fixed-window counter (e.g. per day): one number per key instead of a list
+ * of timestamps, so long windows stay cheap in memory.
+ */
+export function createWindowCounter(windowMs: number, max: number) {
+  let windowStart = Date.now();
+  const counts = new Map<string, number>();
+  return function take(key: string): boolean {
+    const now = Date.now();
+    if (now - windowStart >= windowMs) {
+      windowStart = now;
+      counts.clear();
+    }
+    const n = counts.get(key) || 0;
+    if (n >= max) return false;
+    counts.set(key, n + 1);
+    if (counts.size > MAX_KEYS) counts.delete(counts.keys().next().value!);
+    return true;
+  };
+}

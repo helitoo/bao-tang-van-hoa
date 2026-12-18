@@ -1,0 +1,40 @@
+name: MCP check
+
+# Builds the site against a fake Supabase and tests /api/mcp: every tool,
+# prompt and resource, the rate limits, and CPU per call against half of the
+# Vercel Hobby CPU quota. No secret, no Supabase, no Vercel.
+on:
+  pull_request:
+    paths:
+      - "lib/mcp/**"
+      - "lib/references.ts"
+      - "lib/rateLimit.ts"
+      - "lib/serverArtifacts.ts"
+      - "lib/search.ts"
+      - "app/api/mcp/**"
+      - "app/*/references/**"
+      - "components/homepage/McpSection.tsx"
+      - "lib/messages/**"
+      - "app/llms.txt/**"
+      - "scripts/mcp/**"
+      - "supabase/migrations/*books*"
+      - ".claude/skills/hac-mcp/**"
+      - ".agents/skills/hac-mcp/**"
+      - ".qwen/skills/hac-mcp/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mcp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "npm"
+      - run: npm ci
+      - run: npm run mcp:check

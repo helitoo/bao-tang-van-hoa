@@ -189,5 +189,11 @@
   "mcp_tool_get_collection": "La description d'une collection et ses objets.",
   "mcp_tool_list_categories": "Les catégories (religion, genre, dynastie, région) et la palette de couleurs.",
   "mcp_tool_get_map_artifacts": "Sites et architecture avec leurs coordonnées sur la carte.",
-  "mcp_tool_get_site_stats": "Vue d'ensemble : nombre d'objets, de collections, plus grandes catégories."
+  "mcp_tool_get_site_stats": "Vue d'ensemble : nombre d'objets, de collections, plus grandes catégories.",
+  "mcp_tool_list_references": "La Bibliothèque : livres anciens, musées, pages et groupes de recherche, avec le nombre d'objets qui les citent.",
+  "mcp_tool_get_reference": "Une référence de la Bibliothèque, les objets qui la citent et les collections qui contiennent ses pages.",
+  "mcp_tool_search_sources": "Les objets issus d'un site web ou d'un lien source donné.",
+  "mcp_tool_search_book_pages": "Recherche page par page dans les livres anciens, avec le texte, le numéro et l'image de la page.",
+  "mcp_tool_build_concept_brief": "Matière pour un sujet : objets, faits cités mot pour mot avec leurs liens, références liées.",
+  "mcp_tool_compare_artifacts": "2 à 6 objets côte à côte : dates, lieux, catégories communes et différentes."
 }

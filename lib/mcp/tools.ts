@@ -12,7 +12,10 @@ import { PRESET_COLORS } from "@/lib/consts/colors";
 import { filterSetUrl, type FilterSet } from "@/lib/searchFilters";
 import { cleanCats, cleanColors, cleanKeywords, cleanText } from "@/lib/filterValidation";
 import { parseExplicitCoords } from "@/lib/geoCoords";
+import { REFERENCES, REFERENCE_BY_ID, REFERENCE_KINDS, type Reference, type ReferenceKind } from "@/lib/references";
+import { foldAccents } from "@/lib/search";
 import {
+  fetchArtifactsServer,
   getArtifactByIdServer,
   getCollectionByIdServer,
   getCollectionSummariesServer,
@@ -22,9 +25,15 @@ import {
   searchArtifactsServer,
 } from "@/lib/serverArtifacts";
 import { idFromInput, parseSiteUrl } from "./parseSiteUrl";
+import { buildConceptBrief, MAX_BRIEF_ARTIFACTS, MAX_BRIEF_FACTS, PURPOSES, type Purpose } from "./conceptBrief";
+import { BooksNotInstalled, MAX_BOOK_PAGES, MAX_BOOK_QUERIES, pageOut, referenceOfBookName, searchBookPages } from "./bookPages";
+import { artifactById, booksNamedIn, getSourceIndex, keyUnder, referencesOfHost, sourceHost, sourceKey } from "./sources";
 
 export const SITE_NAME = "Hàm Anh Các (含英閣)";
-export const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL || "https://btvh.vercel.app";
+/** The public site: static, on Cloudflare Pages. Same variable and default as next.config.ts. */
+export const siteUrl = () => (process.env.SITE_URL || "https://ham-anh-cac.pages.dev").replace(/\/$/, "");
+/** The static site has no language prefix: "/vi/artifact/1" -> "<site>/artifact/1". */
+export const sitePageUrl = (path: string) => siteUrl() + path.replace(/^\/(vi|en|fr|zh|ja|ko)(?=[/?#]|$)/, "");
 
 /** Raised for bad input or a missing item: returned to the agent as a tool error. */
 export class ToolError extends Error {}
@@ -63,8 +72,9 @@ function stringArg(v: unknown, name: string, max = 300): string {
 
 const truncate = (s: string, max: number) => (s.length > max ? `${s.slice(0, max).trimEnd()}…` : s);
 
-const artifactUrl = (locale: Locale, id: string) => `${siteUrl()}/${locale}/artifact/${id}`;
-const collectionUrl = (locale: Locale, id: string) => `${siteUrl()}/${locale}/collection/${id}`;
+const artifactUrl = (locale: Locale, id: string) => sitePageUrl(`/${locale}/artifact/${id}`);
+const collectionUrl = (locale: Locale, id: string) => sitePageUrl(`/${locale}/collection/${id}`);
+const referencesUrl = (locale: Locale) => sitePageUrl(`/${locale}/references`);
 
 function summaryOut(a: ArtifactSummary, locale: Locale) {
   return {
@@ -142,7 +152,7 @@ async function searchArtifacts(args: Args, pageOverride?: number, filtersOverrid
       colors: filters.colors.length ? filters.colors : undefined,
       exclude_colors: filters.excludeColors.length ? filters.excludeColors : undefined,
     },
-    search_url: `${siteUrl()}${filterSetUrl(locale, filters)}`,
+    search_url: sitePageUrl(filterSetUrl(locale, filters)),
     items: result.items.map((a) => summaryOut(a, locale)),
     hint:
       result.total === 0
@@ -241,7 +251,7 @@ async function getMapArtifacts(args: Args) {
   const limit = intArg(args.limit, 50, 1, 200);
   return {
     total: inBox.length,
-    map_url: `${siteUrl()}/${locale}/map`,
+    map_url: sitePageUrl(`/${locale}/map`),
     items: inBox.slice(0, limit).map((a) => ({
       id: a.id,
       name: a.name,
@@ -265,17 +275,255 @@ async function getSiteStats(args: Args) {
     .map(({ id, count }) => ({ id, name: getCategoryNames([id], locale), artifact_count: count }));
   return {
     site: SITE_NAME,
-    url: `${siteUrl()}/${locale}`,
+    url: siteUrl(),
     artifact_count: stats.total,
     collection_count: cols.length,
     top_categories: top,
   };
 }
 
+// -------------------------------------------- references (the Library page)
+const REFERENCES_PAGE = 20;
+const MAX_CITING = 50;
+
+/** Collections holding the scanned pages of a book: named after it. */
+async function bookCollections(x: Reference, locale: Locale) {
+  if (x.kind !== "book") return undefined;
+  const cols = (await getCollectionSummariesServer()).filter((c) => booksNamedIn(c.name).some((b) => b.id === x.id));
+  return cols.length ? cols.map((c) => ({ id: c.id, name: c.name, url: collectionUrl(locale, c.id) })) : undefined;
+}
+
+function referenceOut(x: Reference, citing: number) {
+  return {
+    id: x.id,
+    kind: x.kind,
+    title: x.title,
+    title_vi: x.title_vi,
+    description: x.description,
+    author: x.author,
+    year: x.year,
+    languages: x.languages,
+    url: x.url,
+    online: Boolean(x.url),
+    citing_artifact_count: citing,
+  };
+}
+
+async function listReferences(args: Args) {
+  const locale = localeArg(args.locale);
+  const kind = typeof args.kind === "string" && REFERENCE_KINDS.includes(args.kind as ReferenceKind) ? (args.kind as ReferenceKind) : undefined;
+  const language = cleanText(args.language, 8).toLowerCase();
+  const q = foldAccents(cleanText(args.query, 120).toLowerCase());
+  const index = getSourceIndex(await fetchArtifactsServer());
+  const items = REFERENCES.filter(
+    (x) =>
+      (!kind || x.kind === kind) &&
+      (!language || x.languages.includes(language)) &&
+      (!q ||
+        foldAccents(`${x.title} ${x.title_vi || ""} ${x.description || ""} ${x.author || ""}`.toLowerCase()).includes(q)),
+  );
+  const limit = intArg(args.limit, REFERENCES_PAGE, 1, MAX_LIMIT);
+  const totalPages = Math.max(1, Math.ceil(items.length / limit));
+  const page = Math.min(intArg(args.page, 1, 1, 10_000), totalPages);
+  const langCount: Record<string, number> = {};
+  for (const x of REFERENCES.filter((x) => x.kind === "book")) for (const l of x.languages) langCount[l] = (langCount[l] || 0) + 1;
+  return {
+    total: items.length,
+    page,
+    total_pages: totalPages,
+    references_url: referencesUrl(locale),
+    book_languages: langCount,
+    items: await Promise.all(
+      items.slice((page - 1) * limit, page * limit).map(async (x) => ({
+        ...referenceOut(x, index.byReference.get(x.id)?.length ?? 0),
+        collections: await bookCollections(x, locale),
+      })),
+    ),
+    note:
+      "Metadata only: the site does not host the text of these works. Items with a url can be read there. citing_artifact_count = artifacts that link to the item in their sources or name the book in their text. collections = collections holding scanned pages of the book: read them with get_collection.",
+  };
+}
+
+async function getReference(args: Args) {
+  const locale = localeArg(args.locale);
+  const id = stringArg(args.id, "id", 80);
+  const x = REFERENCE_BY_ID.get(id);
+  if (!x) throw new ToolError(`No Library item "${id}". Call list_references for ids.`);
+  const all = await fetchArtifactsServer();
+  const index = getSourceIndex(all);
+  const ids = index.byReference.get(x.id) || [];
+  const byId = artifactById(all);
+  const limit = intArg(args.limit, 20, 1, MAX_CITING);
+  return {
+    ...referenceOut(x, ids.length),
+    collections: await bookCollections(x, locale),
+    references_url: referencesUrl(locale),
+    citing_artifacts: ids
+      .slice(0, limit)
+      .map((aid) => byId.get(aid))
+      .filter((a): a is Artifact => !!a)
+      .map((a) => summaryOut(a, locale)),
+    hint:
+      ids.length > 0
+        ? undefined
+        : x.kind === "book"
+          ? "No artifact cites this book yet. Its scanned pages, if any, are in collections (read them with get_collection); search_book_pages searches its text."
+          : "No artifact links to this item yet. Search artifacts by its subject with search_artifacts or build_concept_brief.",
+  };
+}
+
+async function searchSources(args: Args) {
+  const locale = localeArg(args.locale);
+  const raw = cleanText(args.domain_or_url, 500);
+  const all = await fetchArtifactsServer();
+  const index = getSourceIndex(all);
+  const label = (host: string) => referencesOfHost(host).map((x) => ({ id: x.id, title: x.title }));
+
+  if (!raw) {
+    const top = Array.from(index.byHost, ([host, ids]) => ({ host, artifact_count: ids.length }))
+      .sort((a, b) => b.artifact_count - a.artifact_count)
+      .slice(0, intArg(args.limit, 30, 1, MAX_LIMIT));
+    return {
+      artifacts_with_sources: index.keysById.size,
+      artifact_count: all.length,
+      source_sites: index.byHost.size,
+      top_sites: top.map((t) => ({ ...t, references: label(t.host).length ? label(t.host) : undefined })),
+      hint: "Call again with domain_or_url (a site like archive.org, or a full page link) to list the artifacts taken from it.",
+    };
+  }
+
+  const key = sourceKey(raw.includes("://") ? raw : `https://${raw}`);
+  if (!key) throw new ToolError("Give a domain (e.g. archive.org) or a full http(s) link.");
+  const isSite = !key.includes("/");
+  const host = sourceHost(key);
+  const ids: string[] = [];
+  for (const [aid, keys] of index.keysById) {
+    const hit = isSite
+      ? keys.some((k) => {
+          const h = sourceHost(k);
+          return h === host || h.endsWith(`.${host}`);
+        })
+      : keys.some((k) => keyUnder(k, key));
+    if (hit) ids.push(aid);
+  }
+  const byId = artifactById(all);
+  const limit = intArg(args.limit, 20, 1, MAX_LIMIT);
+  return {
+    source: key,
+    references: label(host).length ? label(host) : undefined,
+    artifact_count: ids.length,
+    items: ids
+      .slice(0, limit)
+      .map((aid) => byId.get(aid))
+      .filter((a): a is Artifact => !!a)
+      .map((a) => ({
+        ...summaryOut(a, locale),
+        matching_sources: (a.sources || []).filter((s) => {
+          const k = sourceKey(s);
+          return k && (isSite ? sourceHost(k) === host || sourceHost(k).endsWith(`.${host}`) : keyUnder(k, key));
+        }),
+      })),
+  };
+}
+
+// ----------------------------------------------------------- book pages
+async function bookPages(args: Args) {
+  const raw = Array.isArray(args.queries) ? args.queries : [args.query ?? args.queries];
+  const queries = Array.from(new Set(raw.map((q) => cleanText(q, 120)).filter(Boolean))).slice(0, MAX_BOOK_QUERIES);
+  if (queries.length === 0) throw new ToolError('Give "queries": 1-4 wordings, e.g. ["rites funéraires", "tang lễ"].');
+  const bookId = args.book_id == null || args.book_id === "" ? null : intArg(args.book_id, 0, 1, Number.MAX_SAFE_INTEGER);
+  const limit = intArg(args.limit, 5, 1, MAX_BOOK_PAGES);
+  try {
+    const rows = await searchBookPages(queries, bookId || null, limit);
+    return {
+      available: true,
+      queries,
+      pages: rows.map((r) => pageOut(r, referenceOfBookName)),
+      note:
+        rows.length === 0
+          ? "No page matched. Books are mostly French (60%) and Vietnamese (40%): give a French and a Vietnamese wording."
+          : "text is OCR or a transcription of the page. Quote it only when quote_ok is true; otherwise check image_url first. Cite book, page_label (or page_no) and image_url.",
+    };
+  } catch (err) {
+    if (!(err instanceof BooksNotInstalled)) throw err;
+    return {
+      available: false,
+      queries,
+      pages: [],
+      note: "The text of the books is not online yet. Use list_references for the books, their links and the collections holding their scanned pages.",
+    };
+  }
+}
+
+// --------------------------------------------------- concept / comparison
+async function conceptBrief(args: Args) {
+  const locale = localeArg(args.locale, args.collection);
+  const topic = cleanText(args.topic, 120);
+  const rawCol = cleanText(args.collection, 500);
+  const collectionId = rawCol ? idFromInput(rawCol, "collection") : "";
+  if (rawCol && !collectionId) throw new ToolError(`"collection" must be a collection id or its link.`);
+  const cats = cleanCats(args.categories);
+  if (!topic && !collectionId && cats.length === 0) {
+    throw new ToolError(`Give at least one of "topic", "collection" or "categories".`);
+  }
+  const purpose = cleanText(args.purpose, 20) || "other";
+  if (!PURPOSES.includes(purpose as Purpose)) throw new ToolError(`"purpose" must be one of: ${PURPOSES.join(", ")}.`);
+  return buildConceptBrief(
+    {
+      topic,
+      purpose: purpose as Purpose,
+      collectionId,
+      cats,
+      limit: intArg(args.max_artifacts, 8, 1, MAX_BRIEF_ARTIFACTS),
+      maxFacts: intArg(args.max_facts, 24, 1, MAX_BRIEF_FACTS),
+      locale,
+    },
+    { artifactUrl, collectionUrl, referencesUrl, sitePageUrl },
+  );
+}
+
+async function compareArtifacts(args: Args) {
+  const locale = localeArg(args.locale);
+  const raw = Array.isArray(args.ids_or_urls) ? args.ids_or_urls : [];
+  const ids = Array.from(
+    new Set(raw.map((v) => idFromInput(cleanText(v, 500), "artifact")).filter(Boolean)),
+  ).slice(0, 6);
+  if (ids.length < 2) throw new ToolError(`"ids_or_urls" needs 2 to 6 artifact ids or links.`);
+  const all = await fetchArtifactsServer();
+  const byId = artifactById(all);
+  const found = ids.map((id) => byId.get(id));
+  const missing = ids.filter((_, i) => !found[i]);
+  const items = found.filter((a): a is Artifact => !!a);
+  if (items.length < 2) throw new ToolError(`Not enough public artifacts among: ${ids.join(", ")}.`);
+  const index = getSourceIndex(all);
+  const common = <T,>(lists: T[][]) => lists.reduce((acc, l) => acc.filter((x) => l.includes(x)));
+  const sharedCats = common(items.map((a) => a.categories || []));
+  const sharedCols = common(items.map((a) => a.collections || []));
+  return {
+    shared_categories: getCategoryNames(sharedCats, locale),
+    shared_collections: sharedCols.map((id) => ({ id, url: collectionUrl(locale, id) })),
+    missing: missing.length ? missing : undefined,
+    items: items.map((a) => ({
+      id: a.id,
+      name: a.name,
+      artifact_date: a.artifact_date || "",
+      location: a.location || "",
+      category_names: getCategoryNames(a.categories || [], locale),
+      only_here: getCategoryNames((a.categories || []).filter((c) => !sharedCats.includes(c)), locale),
+      short_description: a.short_description || "",
+      description: truncate(a.description || "", 1200),
+      references_cited: (index.referencesByArtifact.get(a.id) || []).map((lid) => REFERENCE_BY_ID.get(lid)?.title),
+      image: a.main_image || "",
+      url: artifactUrl(locale, a.id),
+    })),
+    hint: "Descriptions are cut at 1200 characters; call get_artifact for the full text.",
+  };
+}
+
 async function openUrl(args: Args) {
   const raw = stringArg(args.url, "url", 2000);
   const t = parseSiteUrl(raw);
-  if (!t) throw new ToolError("Not a valid link. Give a link of this site, e.g. " + `${siteUrl()}/vi/artifact/1`);
+  if (!t) throw new ToolError("Not a valid link. Give a link of this site, e.g. " + `${siteUrl()}/artifact/1`);
   const base = { locale: t.locale };
   switch (t.kind) {
     case "artifact":
@@ -288,11 +536,13 @@ async function openUrl(args: Args) {
       return { page_type: "search", ...(await searchArtifacts({ ...base, limit: 20 }, t.page, t.filters)) };
     case "map":
       return { page_type: "map", ...(await getMapArtifacts(base)) };
+    case "references":
+      return { page_type: "references", ...(await listReferences({ ...base, limit: MAX_LIMIT })) };
     case "home":
       return { page_type: "home", ...(await getSiteStats(base)) };
     default:
       throw new ToolError(
-        `This page (${t.path}) has no structured data. Supported links: /{locale}/artifact/{id}, /{locale}/collection/{id}, /{locale}/collection, /{locale}/search?..., /{locale}/map, /{locale}.`,
+        `This page (${t.path}) has no structured data. Supported links: /{locale}/artifact/{id}, /{locale}/collection/{id}, /{locale}/collection, /{locale}/search?..., /{locale}/map, /{locale}/references, /{locale}.`,
       );
   }
 }
@@ -308,7 +558,7 @@ export const TOOLS: ToolDef[] = [
     name: "open_url",
     title: "Open a page of the site",
     description:
-      `Return the data behind a link of ${SITE_NAME} (${siteUrl()}) that the user pasted: an artifact page, a collection, the collection list, a search page with its filters, the map or the home page. Use this first whenever the user gives a link of this site.`,
+      `Return the data behind a link of ${SITE_NAME} (${siteUrl()}) that the user pasted: an artifact page, a collection, the collection list, a search page with its filters, the map, the Library (/references) or the home page. Use this first whenever the user gives a link of this site.`,
     inputSchema: {
       type: "object",
       properties: { url: { type: "string", description: "A link of this site" } },
@@ -418,10 +668,112 @@ Returns summaries with a page url for each artifact; call get_artifact for the f
     inputSchema: { type: "object", properties: { locale: LOCALE_PROP } },
     run: getSiteStats,
   },
+  {
+    name: "list_references",
+    title: "List the Library (research books, museums, sources)",
+    description: `The Library of ${SITE_NAME} (${siteUrl()}/references): old books and research works (mostly French and Vietnamese, some Hán văn), museums, fan pages, groups and online resources the archive draws on. Filter by kind, language (fr, vi, en, lzh) or words of the title/author. Metadata only, with a link when the work is online and how many artifacts cite it.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: REFERENCE_KINDS },
+        language: { type: "string", description: "Language of the work: fr, vi, en, lzh (Hán văn)" },
+        query: { type: "string", maxLength: 120, description: "Words of the title, Vietnamese title, author or note (accents optional)" },
+        page: { type: "integer", minimum: 1, default: 1 },
+        limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: REFERENCES_PAGE },
+        locale: LOCALE_PROP,
+      },
+    },
+    run: listReferences,
+  },
+  {
+    name: "get_reference",
+    title: "Get a Library item",
+    description: "One Library item (book, museum, page, resource) and the artifacts whose sources link to it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Item id from list_references, e.g. book-rituel-funeraire" },
+        limit: { type: "integer", minimum: 1, maximum: MAX_CITING, default: 20 },
+        locale: LOCALE_PROP,
+      },
+      required: ["id"],
+    },
+    run: getReference,
+  },
+  {
+    name: "search_sources",
+    title: "Where artifacts come from",
+    description:
+      "Provenance of the archive. Without arguments: the sites artifacts cite most (museums, archives, articles). With domain_or_url (a site such as archive.org, or a page link): the artifacts taken from it, with the matching source links. Use it to check where a claim comes from.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        domain_or_url: { type: "string", maxLength: 500 },
+        limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: 20 },
+        locale: LOCALE_PROP,
+      },
+    },
+    run: searchSources,
+  },
+  {
+    name: "search_book_pages",
+    title: "Search inside the old books",
+    description:
+      "Full-text search in the scanned pages of the old books of the Library (mostly French, some Vietnamese, Hán characters only as notes). Returns pages with their text, page label and image link, best first. Give 1-4 wordings in the books' languages, e.g. [\"rites funéraires\", \"tang lễ\"]. Says available=false while the book text is not online yet.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        queries: { type: "array", items: { type: "string", maxLength: 120 }, minItems: 1, maxItems: MAX_BOOK_QUERIES },
+        book_id: { type: "integer", minimum: 1, description: "Only this book (book_id from an earlier result)" },
+        limit: { type: "integer", minimum: 1, maximum: MAX_BOOK_PAGES, default: 5 },
+      },
+      required: ["queries"],
+    },
+    run: bookPages,
+  },
+  {
+    name: "build_concept_brief",
+    title: "Concept brief with sourced facts",
+    description: `Material to write about a topic from the archive (story, game, video script, lesson, design): the best matching artifacts, facts copied word for word from their descriptions (each with its artifact link), their collections, related Library items and usage rules. Give a short topic of 2-4 Vietnamese words (e.g. "rồng thời Lý", "áo nhật bình"), a collection, categories, or a mix. Write only from the returned facts and follow usage_rules.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        topic: { type: "string", maxLength: 120 },
+        purpose: {
+          type: "string",
+          enum: [...PURPOSES],
+          default: "other",
+          description: 'What you will make. "video" also returns video_format, the beat order of the site\'s own short videos.',
+        },
+        collection: idOrUrl("Collection"),
+        categories: { type: "array", items: { type: "integer" }, maxItems: 4 },
+        max_artifacts: { type: "integer", minimum: 1, maximum: MAX_BRIEF_ARTIFACTS, default: 8 },
+        max_facts: { type: "integer", minimum: 1, maximum: MAX_BRIEF_FACTS, default: 24 },
+        locale: LOCALE_PROP,
+      },
+    },
+    run: conceptBrief,
+  },
+  {
+    name: "compare_artifacts",
+    title: "Compare artifacts",
+    description: "Side by side record of 2 to 6 artifacts: dates, places, categories they share and do not share, common collections, cited Library items.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ids_or_urls: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 6 },
+        locale: LOCALE_PROP,
+      },
+      required: ["ids_or_urls"],
+    },
+    run: compareArtifacts,
+  },
 ];
 
 export const SERVER_INSTRUCTIONS = `${SITE_NAME} (${siteUrl()}) is an online archive of Vietnamese cultural heritage: artifacts, antiques, statues, ceramics, architecture, paintings, documents and costumes across Vietnamese history, grouped into themed collections.
 - When the user pastes a link of this site, call open_url with it.
 - To find artifacts, call search_artifacts; call list_categories first when filtering by era, dynasty, religion, genre, region or color.
+- To write something from the archive (story, game, script, lesson), call build_concept_brief first and use only its facts, following its usage_rules.
+- For old books, research works and museums the archive draws on, call list_references / get_reference; to search inside the old books page by page, call search_book_pages; to check where artifacts come from, call search_sources.
 - Artifact names and descriptions are Vietnamese: search with Vietnamese words (with accents), then answer in the user's language.
 - All data is read-only and public. Always cite artifacts with their page link, as [name](url), and name the source: ${SITE_NAME}.`;

@@ -15,6 +15,7 @@
 npm run dev     # máy chủ cục bộ, cần file .env (xem "Getting Started" trong README)
 npm run build   # phải chạy thành công trước khi mở PR
 npm run lint
+npm run mcp:check   # khi sửa lib/mcp/, lib/references.ts hoặc scripts/mcp/; không cần .env
 ```
 
 Merge vào `main` không tự triển khai. helitoo triển khai lên production bằng tay: tab Actions, workflow "Deploy (main) to Vercel Production", nút "Run workflow" trên nhánh `main` (`.github/workflows/deploy.yml`). Không bao giờ push trực tiếp lên `main`. Mọi thay đổi đều đi qua PR.
@@ -68,9 +69,12 @@ Cách ước tính:
 - Các thao tác đọc công khai dùng publishable key. RLS chỉ cho phép `SELECT`, và chỉ với hiện vật có `status = 'ACTIVE'`. Secret key (`SUPABASE_SECRET_KEY`) chỉ được dùng trong `app/api/admin/*` và `app/api/contribute`.
 - Biến môi trường chứa khóa không có tiền tố `NEXT_PUBLIC_`. Không bao giờ commit file `.env`.
 - Các lần lưu trong `/admin` không revalidate từng cái một; nút Publish revalidate một lần cho cả đợt. Liên kết thẻ dùng `prefetch={false}`. Cả hai cách này giữ số lần ghi ISR ở mức thấp.
-- Máy chủ MCP chỉ đọc và bị giới hạn tốc độ theo IP (`MCP_IP_PER_MINUTE`). Mỗi kết quả đều có `url` để trích dẫn.
+- Máy chủ MCP chỉ đọc và bị giới hạn tốc độ theo IP mỗi phút, theo IP mỗi ngày và theo instance (`MCP_IP_PER_MINUTE`, `MCP_IP_PER_DAY`, `MCP_INSTANCE_PER_MINUTE`). Mỗi kết quả đều có `url` để trích dẫn.
 - Thay đổi schema đặt trong một file dưới `supabase/migrations/`.
 
 ## Skills
 
-`.claude/skills/` chứa hai skill `supabase` và `supabase-postgres-best-practices`. Dùng chúng cho migration, RLS và index.
+`.claude/skills/` chứa ba skill:
+
+- `supabase` và `supabase-postgres-best-practices`: dùng cho migration, RLS và index.
+- `hac-mcp`: quy tắc riêng cho máy chủ MCP (chỉ đọc, không gọi mô hình, các giới hạn tốc độ, những chỗ phải cập nhật khi thêm tool). Đọc trước khi sửa `lib/mcp/`.

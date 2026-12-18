@@ -119,15 +119,45 @@ The "similar artifacts" block on the artifact page uses a separate, simpler rank
 
 The site calls no LLM. Instead, `/api/mcp` is a public, read-only [MCP](https://modelcontextprotocol.io) server: visitors add `https://btvh.vercel.app/api/mcp` as a connector in their own agent (Claude, ChatGPT, Cursor, Claude Code...), and that agent searches and reads the archive with these tools (`lib/mcp/tools.ts`):
 
-- `open_url`: the data behind any link of the site (artifact, collection, collection list, `/search?...` with its filters, map, home). Visitors can simply paste a link into the chat.
+- `open_url`: the data behind any link of the site (artifact, collection, collection list, `/search?...` with its filters, map, Library, home). Visitors can simply paste a link into the chat.
 - `search_artifacts` (query, OR `keywords`, AND `categories`, colors, paging), `get_artifact` (full record + collections + similar), `list_collections`, `get_collection`, `list_categories` (ids, counts, preset colors), `get_map_artifacts` (optional bounding box), `get_site_stats`.
-- Resources `hac://guide` and `hac://categories`.
+- `list_references` and `get_reference`: the 39 items of the Library page (`/references`), with filters by kind, language and words. Each item says how many artifacts cite it, either by a source link or by naming the book in their text. A book also lists the collections that hold its scanned pages (collections named after the book).
+- `search_sources`: the artifacts taken from a website or from one source link, and the most cited sites when called without arguments.
+- `search_book_pages`: full-text search inside the scanned books, page by page (see [Reference books](#reference-books)). Until those tables exist it answers `available: false`.
+- `build_concept_brief`: material for writing about a topic (topic, collection, categories or a mix). It returns the matching artifacts, up to 40 facts copied word for word from their descriptions, each with its artifact link, the collections and references involved, and `usage_rules`. With `purpose: "video"` it also returns `video_format`, the beat order of the site's own short videos.
+- `compare_artifacts`: 2 to 6 artifacts side by side.
+- Prompts (`research_topic`, `explain_artifact`, `create_culture_game`, `create_short_video`, `compare_artifacts`) tell the visitor's agent which tools to call and how to use the result. They contain no model call.
+- Resources `hac://guide`, `hac://categories`, `hac://references`, and templates `hac://artifact/{id}`, `hac://collection/{id}`, `hac://reference/{id}`.
 
-Transport: Streamable HTTP, stateless, plain JSON answers (`lib/mcp/server.ts`, no SDK). Data comes from the same cached public data as the pages. Tool calls are rate limited per IP and per server instance (`MCP_IP_PER_MINUTE`, 60 by default). Every result carries the page `url` so agents can cite it. The home page has a "connect your AI" section, and `/llms.txt` advertises the endpoint.
+Reference data lives in `lib/references.ts`, shared by the `/references` page and the MCP server. Item ids are stable slugs used in MCP calls, so do not rename them.
+
+Transport: Streamable HTTP, stateless, plain JSON answers (`lib/mcp/server.ts`, no SDK). Data comes from the same cached public data as the pages, so the new tools add no Supabase query and no ISR write, except `search_book_pages`, which calls one SQL function per uncached call. Results are compact JSON and are kept for 10 minutes in memory per instance (`lib/mcp/resultCache.ts`). Limits per server instance:
+
+- per IP: `MCP_IP_PER_MINUTE` (60) and `MCP_IP_PER_DAY` (1,500) tool calls;
+- all IPs together: `MCP_INSTANCE_PER_MINUTE` (600) tool calls;
+- at most 5 tool calls or resource reads in one JSON-RPC batch, 64 KB per request.
+
+Listing tools, prompts and resources is not counted. Every result carries the page `url` so agents can cite it. The home page has a "connect your AI" section, and `/llms.txt` advertises the endpoint.
+
+`npm run mcp:check` builds the site against a fake Supabase (`scripts/mcp/`), calls every tool, prompt and resource, checks the limits and measures CPU per call against half of the Hobby CPU quota. It reads no secret and touches neither Supabase nor Vercel. The CI job `.github/workflows/mcp-check.yml` runs it on pull requests that touch the MCP code. Rules for changing the MCP server are in `.claude/skills/hac-mcp/SKILL.md`.
 
 `kw` is a filter of the quick search: an artifact matches if it matches **any** `kw` value (OR), whereas the words of `query` must all match. The `search_url` returned by `search_artifacts` uses it.
 
 Test locally with the MCP Inspector (`npx @modelcontextprotocol/inspector`, transport "Streamable HTTP", URL `http://localhost:3000/api/mcp`) or `claude mcp add --transport http ham-anh-cac http://localhost:3000/api/mcp`.
+
+### Reference books
+
+The old books of the Library can be searched page by page. `supabase/migrations/20261221000000_books.sql` adds two tables and one function:
+
+- `books`: one row per book, with its main language, `fr` or `vi`. About 60% of the books are French and 40% Vietnamese. Hán characters appear only as notes and do not change the language of a book.
+- `book_pages`: one row per scanned page, with the text (OCR or transcription), the printed page label, the URL of the page image (the image itself is not stored), where the text comes from, a review status and a `has_han` flag.
+- `search_book_pages(queries, in_book, max_rows)`: full-text search, French rules for French books and plain words for Vietnamese ones, accents ignored, colonial spellings such as "Phu'o'ng" matched. It does not translate, so agents send one wording per language.
+
+The migration is not run by the deploy workflow: run it once in the Supabase SQL editor. Everyone can read the tables; only the secret key can write. How to export a book into these tables is in [the reference-book data contract](docs/reference-book-data-contract.md). Check the rights of each scan before loading its full text.
+
+`search_book_pages` on the MCP server returns at most 10 pages, cuts each text at 1,500 characters and sets `quote_ok` only for pages whose status is `ok`. A page still in `review` has to be checked against its image before anyone quotes it.
+
+Storage: text plus search index take roughly 2 MB for a 300-page book (estimate, not measured on Supabase), so 50 books stay well under half of the 500 MB free database.
 
 ## Getting Started
 
@@ -139,7 +169,7 @@ Then create the file `.env` at the root (see the comments in `.env` for where to
 2. `SUPABASE_PUBLISHABLE_KEY`: Publishable key (`sb_publishable_...`). Server-only, never exposed to the browser.
 3. `REVALIDATE_SECRET`: Random string protecting `POST /api/revalidate`.
 4. `NEXT_PUBLIC_SITE_URL`: Public site URL, e.g. `https://btvh.vercel.app`.
-5. `MCP_IP_PER_MINUTE` (optional): tool calls allowed per IP per minute on `/api/mcp` (60).
+5. `MCP_IP_PER_MINUTE`, `MCP_IP_PER_DAY`, `MCP_INSTANCE_PER_MINUTE` (optional): limits of `/api/mcp`, see above (60, 1500, 600).
 
 Then, run the development server:
 

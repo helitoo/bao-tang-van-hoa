@@ -190,5 +190,11 @@
   "mcp_tool_get_collection": "컬렉션 설명과 수록 유물.",
   "mcp_tool_list_categories": "분류(종교, 장르, 왕조, 지역)와 색상 팔레트.",
   "mcp_tool_get_map_artifacts": "지도 좌표가 있는 유적과 건축물.",
-  "mcp_tool_get_site_stats": "개요: 유물 수, 컬렉션 수, 가장 큰 분류."
+  "mcp_tool_get_site_stats": "개요: 유물 수, 컬렉션 수, 가장 큰 분류.",
+  "mcp_tool_list_references": "도서관: 고서, 박물관, 연구 페이지와 모임, 그리고 이를 출처로 삼은 유물 수.",
+  "mcp_tool_get_reference": "도서관 자료 하나와 이를 인용한 유물, 책 페이지가 담긴 컬렉션.",
+  "mcp_tool_search_sources": "특정 웹사이트나 출처 링크에서 가져온 유물.",
+  "mcp_tool_search_book_pages": "고서를 페이지 단위로 검색해 본문, 쪽수, 페이지 이미지를 돌려줍니다.",
+  "mcp_tool_build_concept_brief": "주제별 자료: 유물, 링크와 함께 그대로 인용한 사실, 관련 자료.",
+  "mcp_tool_compare_artifacts": "유물 2~6점을 나란히 비교: 연대, 장소, 같은 분류와 다른 분류."
 }

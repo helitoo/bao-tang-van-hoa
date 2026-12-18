@@ -189,5 +189,11 @@
   "mcp_tool_get_collection": "Mô tả và các hiện vật trong một bộ sưu tập.",
   "mcp_tool_list_categories": "Danh mục (tôn giáo, thể loại, triều đại, vùng miền) và bảng màu.",
   "mcp_tool_get_map_artifacts": "Di tích, kiến trúc có tọa độ trên bản đồ.",
-  "mcp_tool_get_site_stats": "Tổng quan số lượng hiện vật, bộ sưu tập, danh mục lớn nhất."
+  "mcp_tool_get_site_stats": "Tổng quan số lượng hiện vật, bộ sưu tập, danh mục lớn nhất.",
+  "mcp_tool_list_references": "Tài liệu ở trang Thư viện: sách cổ, bảo tàng, trang và nhóm nghiên cứu, kèm số hiện vật dẫn nguồn.",
+  "mcp_tool_get_reference": "Một tài liệu trong Thư viện, các hiện vật dẫn tới nó và bộ sưu tập chứa trang sách.",
+  "mcp_tool_search_sources": "Hiện vật lấy từ một trang web hoặc một link nguồn cụ thể.",
+  "mcp_tool_search_book_pages": "Tìm trong từng trang sách cổ, trả về chữ, số trang và ảnh trang để đối chiếu.",
+  "mcp_tool_build_concept_brief": "Gói tư liệu cho một chủ đề: hiện vật, dữ kiện chép nguyên văn kèm link, tài liệu liên quan.",
+  "mcp_tool_compare_artifacts": "Đặt 2 đến 6 hiện vật cạnh nhau: niên đại, nơi chốn, danh mục giống và khác."
 }

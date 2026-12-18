@@ -14,6 +14,7 @@ export type SiteTarget =
   | { kind: "collections"; locale: Locale }
   | { kind: "search"; locale: Locale; filters: FilterSet; page: number }
   | { kind: "map"; locale: Locale }
+  | { kind: "references"; locale: Locale }
   | { kind: "home"; locale: Locale }
   | { kind: "unknown"; locale: Locale; path: string };
 
@@ -60,6 +61,8 @@ export function parseSiteUrl(raw: string): SiteTarget | null {
       return rest[1] ? { kind: "collection", locale, id: rest[1] } : { kind: "collections", locale };
     case "map":
       return { kind: "map", locale };
+    case "references":
+      return { kind: "references", locale };
     case "search": {
       const cats = splitSigned(sp.getAll("cats"));
       const colors = splitSigned([...sp.getAll("colors"), ...sp.getAll("color")]);
