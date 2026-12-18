@@ -63,6 +63,9 @@ const FILE_WARN = 18_000;
 const FILE_MAX = 19_500;
 const SIZE_MAX = 25 * 1024 * 1024;
 const SITEMAP_CHUNK = 10_000;
+// Test deployments (e.g. *.pages.dev before the domain is set up): keep them out
+// of search engines, they would duplicate btvh.vercel.app
+const NOINDEX = Boolean(process.env.SITE_NOINDEX);
 
 // Each view takes its own props; page() passes the matching ones
 const VIEWS = {
@@ -438,19 +441,23 @@ async function main() {
   );
   write(
     "robots.txt",
-    [
-      "User-agent: *",
-      "Allow: /",
-      "Disallow: /saved",
-      "Disallow: /search?",
-      "",
-      `Sitemap: ${SITE}/sitemap.xml`,
-      "",
-    ].join("\n"),
+    (NOINDEX
+      ? ["User-agent: *", "Disallow: /", ""]
+      : [
+          "User-agent: *",
+          "Allow: /",
+          "Disallow: /saved",
+          "Disallow: /search?",
+          "",
+          `Sitemap: ${SITE}/sitemap.xml`,
+          "",
+        ]
+    ).join("\n"),
   );
   write(
     "_headers",
     [
+      ...(NOINDEX ? ["/*", "  X-Robots-Tag: noindex", ""] : []),
       "/assets/*",
       "  Cache-Control: public, max-age=31536000, immutable",
       "/data/*",
