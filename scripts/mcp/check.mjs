@@ -207,7 +207,7 @@ async function contract(mock) {
   const one = await tool("search_sources", { domain_or_url: "https://archive.org/details/lerituelfunerair00dumo" });
   check("search_sources by page link is exact", one.data?.artifact_count === 1 && one.data.items[0].id === "9002", JSON.stringify(one.data?.items?.map((a) => a.id)));
 
-  // Book pages (tables of supabase/migrations/20261210000000_books.sql)
+  // Book pages (tables of supabase/migrations/20261221000000_books.sql)
   check("search_book_pages before the migration: available=false, no error", results.search_book_pages.data?.available === false);
   mock.setBooks(true);
   const bp = await tool("search_book_pages", { queries: ["rites funéraires", "tang lễ"], limit: 5 });

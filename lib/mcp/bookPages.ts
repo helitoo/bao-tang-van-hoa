@@ -1,7 +1,7 @@
 /**
  * search_book_pages: full-text search inside the scanned reference books,
  * page by page, through the SQL function public.search_book_pages of
- * supabase/migrations/20261210000000_books.sql (tables books, book_pages).
+ * supabase/migrations/20261221000000_books.sql (tables books, book_pages).
  *
  * Until that migration runs and pages are loaded, the function does not exist:
  * the tool then says so instead of failing, and the rest of the server works.

@@ -147,7 +147,7 @@ Test locally with the MCP Inspector (`npx @modelcontextprotocol/inspector`, tran
 
 ### Reference books
 
-The old books of the Library can be searched page by page. `supabase/migrations/20261210000000_books.sql` adds two tables and one function:
+The old books of the Library can be searched page by page. `supabase/migrations/20261221000000_books.sql` adds two tables and one function:
 
 - `books`: one row per book, with its main language, `fr` or `vi`. About 60% of the books are French and 40% Vietnamese. Hán characters appear only as notes and do not change the language of a book.
 - `book_pages`: one row per scanned page, with the text (OCR or transcription), the printed page label, the URL of the page image (the image itself is not stored), where the text comes from, a review status and a `has_han` flag.
