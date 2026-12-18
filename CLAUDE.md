@@ -18,7 +18,7 @@ npm run lint
 npm run mcp:check   # khi sửa lib/mcp/, lib/references.ts hoặc scripts/mcp/; không cần .env
 ```
 
-Mỗi lần push hoặc merge vào `main` sẽ triển khai lên production (`.github/workflows/deploy.yml`). Không bao giờ push trực tiếp lên `main`. Mọi thay đổi đều đi qua PR.
+Merge vào `main` không tự triển khai. helitoo triển khai lên production bằng tay: tab Actions, workflow "Deploy (main) to Vercel Production", nút "Run workflow" trên nhánh `main` (`.github/workflows/deploy.yml`). Không bao giờ push trực tiếp lên `main`. Mọi thay đổi đều đi qua PR.
 
 ## Khi sửa một thứ thì phải xem những gì kéo theo
 
@@ -60,7 +60,7 @@ Nếu một tính năng không đáp ứng được cả bốn, hoặc phát sin
 Cách ước tính:
 
 - **CPU:** thời gian CPU mỗi lần gọi × số lần gọi mỗi tháng. Các route có `force-dynamic` (`/api/mcp`, `/api/random`, `/api/contribute`, `/api/admin/*`) chạy ở mọi yêu cầu. Số liệu thực tế nằm trong mục Usage trên bảng điều khiển Vercel.
-- **Ghi ISR:** mỗi lần một trang được render và lưu lại (khi `revalidate` hết hạn, hoặc khi gọi `revalidateTag`) tính là một lần ghi, nhân với số ngôn ngữ và số trang bị ảnh hưởng. Trang được cache một ngày (`revalidate = 86400`); không rút ngắn con số này nếu không có lý do.
+- **Ghi ISR:** mỗi lần một trang được render và lưu lại (khi `revalidate` hết hạn, hoặc khi gọi `revalidateTag`) tính là một lần ghi, nhân với số ngôn ngữ và số trang bị ảnh hưởng. Trang được cache một tuần (`revalidate = 604800`); không rút ngắn con số này nếu không có lý do.
 - **Cơ sở dữ liệu:** đo bằng `select pg_size_pretty(pg_total_relation_size('public.<table>'));` trên dữ liệu mẫu, rồi quy đổi theo số dòng dự kiến. Index cũng được tính.
 - **Tệp:** repo chỉ lưu URL ảnh, không lưu file nhị phân. Tính năng nào lưu tệp (ảnh, PDF, bản quét) phải nêu rõ tệp được lưu ở đâu và tổng dung lượng chiếm dụng.
 

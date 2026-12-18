@@ -73,7 +73,7 @@ export type BriefLinks = {
   artifactUrl: (locale: Locale, id: string) => string;
   collectionUrl: (locale: Locale, id: string) => string;
   referencesUrl: (locale: Locale) => string;
-  siteUrl: () => string;
+  sitePageUrl: (path: string) => string;
 };
 
 const fold = (s: string) => foldAccents(s.toLowerCase());
@@ -236,7 +236,7 @@ export async function buildConceptBrief(input: BriefInput, links: BriefLinks) {
     video_format: input.purpose === "video" ? VIDEO_FORMAT : undefined,
     selection: picked.how,
     total_matches: picked.total,
-    search_url: picked.filters ? `${links.siteUrl()}${filterSetUrl(input.locale, picked.filters)}` : undefined,
+    search_url: picked.filters ? links.sitePageUrl(filterSetUrl(input.locale, picked.filters)) : undefined,
     artifacts: artifacts.map((a) => ({
       id: a.id,
       name: a.name,

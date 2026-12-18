@@ -20,6 +20,11 @@ const NO_STORE = { "Cache-Control": "no-store" };
  * the whitelisted fields below: it stays invisible until an admin approves it.
  * The 5-minute cooldown between submissions is enforced in the browser.
  */
+// CORS preflight from the static site (headers set in next.config.ts)
+export function OPTIONS() {
+  return new NextResponse(null, { status: 204 });
+}
+
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
   try {

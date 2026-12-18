@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchArtifactsServer } from "@/lib/serverArtifacts";
-import { getFilteredArtifacts } from "@/app/[locale]/search/getFilteredArtifacts";
+import { getFilteredArtifacts } from "@/lib/getFilteredArtifacts";
 import type { Locale } from "@/lib/lang";
 import { getCategoryNames, parseCategoryParams } from "@/lib/consts/categories";
 

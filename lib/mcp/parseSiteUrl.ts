@@ -1,7 +1,7 @@
 /**
  * Turns a link of this site (pasted by the visitor into their agent) into
  * what it points at, so the MCP tool `open_url` can return the same data as
- * the page. Mirrors the parsing of app/[locale]/search/page.tsx.
+ * the page. Also the URL parser of the /search page itself (Search.tsx).
  */
 
 import { locales, type Locale } from "@/lib/lang";

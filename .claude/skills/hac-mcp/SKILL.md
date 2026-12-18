@@ -37,7 +37,7 @@ Cập nhật tất cả các chỗ sau trong cùng một PR. `npm run mcp:check`
 - `lib/mcp/tools.ts`: hàm, mục trong `TOOLS` (input schema có `maxLength`, `maximum` và `maxItems` ở mọi trường), và `SERVER_INSTRUCTIONS` nếu agent cần biết khi nào gọi tool đó.
 - `components/homepage/McpSection.tsx`: `MCP_TOOLS`.
 - `lib/messages/{vi,en,fr,zh,ja,ko}.json`: `mcp_tool_<tên>`, một dòng ngắn cho mỗi ngôn ngữ.
-- `app/llms.txt/route.ts` và mục MCP trong `README.md`.
+- `site/llms.ts` và mục MCP trong `README.md`.
 - `scripts/mcp/check.mjs`: một lời gọi với tham số thường gặp, một đầu vào sai, và tool đó trong vòng đo CPU. Thêm dòng vào `scripts/mcp/fixtures.mjs` khi bài kiểm cần. Fixture là dữ liệu giả: không chép bản ghi thật vào.
 
 Kết quả của mỗi tool:

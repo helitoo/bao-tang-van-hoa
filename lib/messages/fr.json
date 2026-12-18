@@ -44,6 +44,8 @@
   "filter_btn": "Rechercher maintenant",
   "found": "Trouvé(s)",
   "searching": "Recherche en cours...",
+  "loading": "Chargement...",
+  "search_load_failed": "Impossible de charger les données de recherche. Veuillez recharger la page.",
   "artifacts": "artefacts",
   "artifact_date": "Époque",
   "artifact_author": "Auteur / Source",

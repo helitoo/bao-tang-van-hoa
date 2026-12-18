@@ -115,7 +115,6 @@ function row(h) {
     location: h.location,
     coordinates: h.coordinates,
     colors: null,
-    keywords_i18n: null,
     artifact_category: h.cats.map((category_id) => ({ category_id })),
     artifact_collection: h.cols.map((collection_id) => ({ collection_id })),
   };

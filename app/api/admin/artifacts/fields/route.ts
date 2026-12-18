@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { jsonError, NO_STORE, requireAdmin } from "@/lib/adminAuth";
-import { cleanKeywords } from "@/lib/adminTypes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +9,7 @@ export const dynamic = "force-dynamic";
 const HEX = /^#[0-9A-F]{6}$/i;
 
 /**
- * Batch tools (admin sidebar): update only colors / coordinates / keywords of
+ * Batch tools (admin sidebar): update only colors / coordinates of
  * one artifact, leaving every other field and its relations untouched.
  * Does not revalidate: the batch calls /api/admin/revalidate once at the end.
  * Optimistic locking: with `updated_at` (the version the batch saw), the row
@@ -46,11 +45,6 @@ export async function PATCH(request: NextRequest) {
       return jsonError("Coordinates must be two numbers: lat, lng", 400);
     }
     update.coordinates = c;
-  }
-
-  if ("keywords_i18n" in body) {
-    update.keywords_i18n = cleanKeywords(body.keywords_i18n);
-    update.keywords_hash = typeof body.keywords_hash === "string" ? body.keywords_hash : null;
   }
 
   if (Object.keys(update).length === 0) return jsonError("Nothing to update", 400);

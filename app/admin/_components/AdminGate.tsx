@@ -136,7 +136,11 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     try {
       await fetchJson("/api/admin/revalidate", { method: "POST" });
       savePending(0);
-      toast.success("Published: the public site shows the changes");
+      // The public site is static (Cloudflare Pages): it changes only with the GitHub workflow
+      toast.success(
+        'MCP and API data refreshed. To update the public site: GitHub → Actions → "Publish site (Cloudflare Pages)" → Run workflow',
+        { autoClose: 10000 },
+      );
     } catch (err) {
       toast.error(`Publishing failed: ${(err as Error).message}`);
     } finally {
@@ -144,7 +148,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     }
   }, [fetchJson, savePending]);
 
-  // Leaving with unpublished edits: the site would show them only after the daily refresh
+  // Leaving with unpublished edits: the site would show them only after the weekly refresh
   useEffect(() => {
     if (pending === 0) return;
     const warn = (e: BeforeUnloadEvent) => {

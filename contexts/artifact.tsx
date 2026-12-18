@@ -1,7 +1,6 @@
 /**
- * Shared data types. The full artifact list never reaches the browser:
- * server components page / aggregate it (lib/serverArtifacts.ts) and pass
- * only the slices each page needs.
+ * Shared data types. Server components page / aggregate the artifact list
+ * (lib/serverArtifacts.ts) and pass only the slices each page needs.
  */
 
 export type Artifact = {
@@ -72,6 +71,21 @@ export type RelatedArtifacts = {
   sameCollectionTotal: number;
   similar: ArtifactSummary[];
 };
+
+/** Artifact fields the search (lib/search.ts, getFilteredArtifacts) reads. */
+export type IndexArtifact = Pick<
+  Artifact,
+  | "id"
+  | "name"
+  | "short_description"
+  | "description"
+  | "categories"
+  | "main_image"
+  | "author"
+  | "artifact_date"
+  | "location"
+  | "colors"
+>;
 
 export type SearchPage = {
   items: ArtifactSummary[];
