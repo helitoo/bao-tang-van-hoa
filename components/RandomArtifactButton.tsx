@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Locale } from "@/lib/lang";
+import { peekIndex } from "@/lib/clientIndex";
 
 export default function RandomArtifactButton({ locale }: { locale: Locale }) {
   const router = useRouter();
@@ -12,14 +13,21 @@ export default function RandomArtifactButton({ locale }: { locale: Locale }) {
   const [isNavigating, startTransition] = useTransition();
   const busy = isPicking || isNavigating;
 
-  // The server picks the id, so the browser never needs the artifact list
+  // Picks from the search index when this browser already has it (no server
+  // call); otherwise the server picks, so a visitor never downloads the index for this
   const pickRandom = async () => {
     if (busy) return;
     setIsPicking(true);
     try {
-      const res = await fetch("/api/random", { cache: "no-store" });
-      if (!res.ok) return;
-      const { id } = (await res.json()) as { id?: string };
+      const artifacts = await peekIndex();
+      let id = artifacts?.length
+        ? artifacts[Math.floor(Math.random() * artifacts.length)].id
+        : undefined;
+      if (!id) {
+        const res = await fetch("/api/random", { cache: "no-store" });
+        if (!res.ok) return;
+        ({ id } = (await res.json()) as { id?: string });
+      }
       if (id) {
         startTransition(() => {
           router.push(`/${locale}/artifact/${id}`);

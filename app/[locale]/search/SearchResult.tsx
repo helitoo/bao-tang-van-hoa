@@ -54,9 +54,9 @@ export default function SearchResult({
 }: {
   locale: Locale;
   dict: any;
-  /** The current page only; the server already filtered and paged */
+  /** The current page only, already filtered and paged (Search.tsx) */
   result: SearchPage;
-  /** True while the server renders the next page / filter */
+  /** True while the search index is loading */
   isPending?: boolean;
   currentPage: number;
   onPageChange: (page: number) => void;
@@ -128,7 +128,7 @@ export default function SearchResult({
           )}
         </span>
 
-        {/* Indeterminate progress bar on the divider while the server searches */}
+        {/* Indeterminate progress bar on the divider while the index loads */}
         {isPending && (
           <div className="absolute left-0 right-0 -bottom-0.5 h-0.5 overflow-hidden">
             <motion.div

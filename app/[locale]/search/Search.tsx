@@ -1,111 +1,111 @@
 "use client";
 
-import { useEffect, useState, useCallback, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 
-import type { SearchPage } from "@/contexts/artifact";
+import type { Artifact, SearchPage } from "@/contexts/artifact";
 import { Locale } from "@/lib/lang";
+import { loadIndex } from "@/lib/clientIndex";
+import { parseSiteUrl } from "@/lib/mcp/parseSiteUrl";
+import { getFilteredArtifacts } from "@/app/[locale]/search/getFilteredArtifacts";
 
 import SearchPanelHeader from "@/app/[locale]/search/SearchHeader";
 import SearchBody from "@/app/[locale]/search/SearchBody";
 import SearchResult from "@/app/[locale]/search/SearchResult";
-import { filterSetToParams } from "@/lib/searchFilters";
+import { type FilterSet, filterSetToParams, SEARCH_PAGE_SIZE } from "@/lib/searchFilters";
 
-type AppliedFilters = {
-  q: string;
-  keywords: string[];
-  cats: number[];
-  excludeCats: number[];
-  colors: string[];
-  excludeColors: string[];
-};
+const EMPTY: FilterSet = { query: "", keywords: [], cats: [], excludeCats: [], colors: [], excludeColors: [] };
 
-export default function Search({
-  locale,
-  dict,
-  initQuery,
-  initKeywords = [],
-  initCats,
-  initExcludeCats = [],
-  initColors = [],
-  initExcludeColors = [],
-  initColor = "",
-  initPage = 1,
-  result,
-}: {
-  locale: Locale;
-  dict: any;
-  initQuery: string;
-  initKeywords?: string[];
-  initCats: number[];
-  initExcludeCats?: number[];
-  initColors?: string[];
-  initExcludeColors?: string[];
-  initColor?: string;
-  initPage?: number;
-  /** One page of results, filtered + ranked + paged on the server */
-  result: SearchPage;
-}) {
-  const router = useRouter();
-  // URL changes re-render the server page with the new result page
-  const [isPending, startTransition] = useTransition();
+/** Applied filters + page, read from the URL (same parser as the MCP server). */
+function parseUrl(locale: string, params: string): { filters: FilterSet; page: number } {
+  const t = parseSiteUrl(`/${locale}/search?${params}`);
+  return t?.kind === "search" ? { filters: t.filters, page: t.page } : { filters: EMPTY, page: 1 };
+}
 
-  // Khởi tạo colors từ initColors hoặc fallback initColor
-  const parsedInitColors =
-    initColors.length > 0
-      ? initColors
-      : initColor
-      ? [initColor]
-      : [];
+export default function Search({ locale, dict }: { locale: Locale; dict: any }) {
+  // The URL holds the APPLIED filters and page. Changing them only rewrites
+  // the URL (history.replaceState): no server request, results are computed
+  // here on the browser copy of the index (lib/clientIndex.ts).
+  const urlKey = useSearchParams().toString();
+  const { filters: applied, page: currentPage } = useMemo(
+    () => parseUrl(locale, urlKey),
+    [locale, urlKey],
+  );
 
-  // Filters state
-  // query / cats / colors...: lựa chọn đang chỉnh trên UI (chưa áp dụng)
-  // applied: bộ lọc đã áp dụng, chỉ đổi khi nhấn Enter / nút tìm kiếm
-  const [query, setQuery] = useState<string>(initQuery);
-  const [applied, setApplied] = useState<AppliedFilters>(() => ({
-    q: initQuery,
-    keywords: initKeywords,
-    cats: initCats,
-    excludeCats: initExcludeCats,
-    colors: parsedInitColors,
-    excludeColors: initExcludeColors,
-  }));
+  // query / cats / colors...: lựa chọn đang chỉnh trên UI (chưa áp dụng),
+  // đặt lại theo URL mỗi khi URL đổi (link từ nơi khác, nút reset...)
+  const [query, setQuery] = useState<string>(applied.query);
   // OR keywords (?kw=, e.g. from a search link given by the MCP server); shown as removable chips
-  const [keywords, setKeywords] = useState<string[]>(initKeywords);
-  const [cats, setCats] = useState<number[]>(initCats);
-  const [excludeCats, setExcludeCats] = useState<number[]>(initExcludeCats);
-  const [colors, setColors] = useState<string[]>(parsedInitColors);
-  const [excludeColors, setExcludeColors] = useState<string[]>(initExcludeColors);
-  const [currentPage, setCurrentPage] = useState<number>(initPage);
+  const [keywords, setKeywords] = useState<string[]>(applied.keywords);
+  const [cats, setCats] = useState<number[]>(applied.cats);
+  const [excludeCats, setExcludeCats] = useState<number[]>(applied.excludeCats);
+  const [colors, setColors] = useState<string[]>(applied.colors);
+  const [excludeColors, setExcludeColors] = useState<string[]>(applied.excludeColors);
+  const [syncedKey, setSyncedKey] = useState(urlKey);
+  if (syncedKey !== urlKey) {
+    setSyncedKey(urlKey);
+    setQuery(applied.query);
+    setKeywords(applied.keywords);
+    setCats(applied.cats);
+    setExcludeCats(applied.excludeCats);
+    setColors(applied.colors);
+    setExcludeColors(applied.excludeColors);
+  }
 
+  const [artifacts, setArtifacts] = useState<Artifact[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   useEffect(() => {
-    setCurrentPage(initPage);
-  }, [initPage]);
+    let alive = true;
+    loadIndex()
+      .then((a) => alive && setArtifacts(a))
+      .catch((err) => {
+        console.error("Search index failed", err);
+        if (alive) setLoadFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Filter + rank + page, same steps as searchArtifactsServer (MCP)
+  const result: SearchPage = useMemo(() => {
+    if (!artifacts) {
+      return { items: [], total: 0, page: currentPage, totalPages: 0, pageSize: SEARCH_PAGE_SIZE };
+    }
+    const filtered = getFilteredArtifacts(
+      applied.query,
+      applied.cats,
+      artifacts,
+      locale,
+      applied.colors,
+      applied.excludeCats,
+      applied.excludeColors,
+      applied.keywords,
+    );
+    const totalPages = Math.ceil(filtered.length / SEARCH_PAGE_SIZE);
+    const page = totalPages > 0 ? Math.min(Math.max(1, currentPage), totalPages) : 1;
+    const start = (page - 1) * SEARCH_PAGE_SIZE;
+    return {
+      items: filtered.slice(start, start + SEARCH_PAGE_SIZE),
+      total: filtered.length,
+      page,
+      totalPages,
+      pageSize: SEARCH_PAGE_SIZE,
+    };
+  }, [artifacts, applied, currentPage, locale]);
+  const isPending = !artifacts && !loadFailed;
 
   // Hide / Show search panel
   const [showFilters, setShowFilters] = useState(true);
 
-  // Helper để đồng bộ URL tìm kiếm
+  // Helper để đồng bộ URL tìm kiếm (useSearchParams theo dõi replaceState)
   const syncUrl = useCallback(
-    (f: AppliedFilters, p: number = 1) => {
-      const params = filterSetToParams(
-        {
-          query: f.q,
-          keywords: f.keywords,
-          cats: f.cats,
-          excludeCats: f.excludeCats,
-          colors: f.colors,
-          excludeColors: f.excludeColors,
-        },
-        p,
-      );
-      const urlStr = params ? `?${params}` : `/${locale}/search`;
-      startTransition(() => {
-        router.replace(urlStr, { scroll: false });
-      });
+    (f: FilterSet, p: number = 1) => {
+      const params = filterSetToParams(f, p);
+      window.history.replaceState(null, "", `/${locale}/search${params ? `?${params}` : ""}`);
     },
-    [locale, router],
+    [locale],
   );
 
   // Toggle category mode: none -> include -> exclude -> none -> include
@@ -179,10 +179,7 @@ export default function Search({
     setExcludeCats([]);
     setColors([]);
     setExcludeColors([]);
-    const empty: AppliedFilters = { q: "", keywords: [], cats: [], excludeCats: [], colors: [], excludeColors: [] };
-    setApplied(empty);
-    setCurrentPage(1);
-    syncUrl(empty, 1);
+    syncUrl(EMPTY, 1);
   }
 
   // Tìm kiếm CHỈ chạy khi nhấn Enter trong ô tìm kiếm hoặc bấm nút tìm kiếm
@@ -190,16 +187,12 @@ export default function Search({
   function handleSearchSubmit() {
     const q = query.trim();
     setQuery(q);
-    const next: AppliedFilters = { q, keywords, cats, excludeCats, colors, excludeColors };
-    setApplied(next);
-    setCurrentPage(1);
-    syncUrl(next, 1);
+    syncUrl({ query: q, keywords, cats, excludeCats, colors, excludeColors }, 1);
   }
 
   // Phân trang dùng bộ lọc ĐÃ ÁP DỤNG, không dùng các lựa chọn chưa bấm tìm kiếm
   const handlePageChange = useCallback(
     (newPage: number) => {
-      setCurrentPage(newPage);
       syncUrl(applied, newPage);
     },
     [applied, syncUrl],
@@ -247,6 +240,11 @@ export default function Search({
           )}
         </AnimatePresence>
       </div>
+      {loadFailed && (
+        <p role="alert" className="mt-6 text-sm text-viet-red font-medium">
+          {dict.search_load_failed}
+        </p>
+      )}
       <SearchResult
         locale={locale}
         dict={dict}
