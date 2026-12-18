@@ -153,7 +153,7 @@ export default function Supporting({ dict, locale }: { dict: any; locale: Locale
     setSubmitting(true);
     setFormError("");
     try {
-      const res = await fetch("/api/contribute", {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ""}/api/contribute`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...input, website }),

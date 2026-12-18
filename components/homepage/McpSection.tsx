@@ -4,7 +4,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://btvh.vercel.app";
-const MCP_URL = `${SITE_URL}/api/mcp`;
+// The static site (site/) is not on Vercel: its MCP server lives at NEXT_PUBLIC_API_URL
+const MCP_URL = `${process.env.NEXT_PUBLIC_API_URL || SITE_URL}/api/mcp`;
 const CLI_COMMAND = `claude mcp add --transport http ham-anh-cac ${MCP_URL}`;
 
 type Dict = Record<string, string | undefined>;
