@@ -16,7 +16,8 @@ The website is a Next.js project that reads its data from Supabase (Postgres). D
 
 **Deployment**:
 
-- Vercel.
+- Vercel: admin, MCP server, `/api/*`.
+- Cloudflare Pages: static public site built by `site/` (in transition, see [docs/van-hanh.md](docs/van-hanh.md)).
 
 ## Data & caching
 
