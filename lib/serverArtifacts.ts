@@ -27,7 +27,7 @@ import { SEARCH_PAGE_SIZE } from "@/lib/searchFilters";
  *
  * Caching layers:
  * 1. Next.js Data Cache (`unstable_cache`), shared by every request and every
- *    server instance, revalidated every hour or on demand through
+ *    server instance, revalidated every week or on demand through
  *    `POST /api/revalidate` (tags "artifacts" / "collections").
  *    Artifacts are cached in pages of ARTIFACT_PAGE_SIZE rows because a single
  *    Data Cache entry is limited to 2MB.
@@ -40,7 +40,8 @@ import { SEARCH_PAGE_SIZE } from "@/lib/searchFilters";
  * browser on /api/search-index (getSearchIndexServer, lib/clientIndex.ts).
  */
 
-export const DATA_REVALIDATE_SECONDS = 86400;
+// One week: every expiry re-renders each crawled page (~18 ISR write units each). Publish refreshes at once.
+export const DATA_REVALIDATE_SECONDS = 604800;
 export const ARTIFACTS_TAG = "artifacts";
 export const COLLECTIONS_TAG = "collections";
 

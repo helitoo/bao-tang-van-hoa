@@ -12,9 +12,9 @@ import Footer from "@/components/Footer";
 import RandomArtifactButton from "@/components/RandomArtifactButton";
 import HolidayToast from "@/components/HolidayToast";
 
-// ISR: pages are regenerated at most once a day (same TTL as the Supabase
+// ISR: pages are regenerated at most once a week (same TTL as the Supabase
 // data cache in lib/serverArtifacts.ts). POST /api/revalidate refreshes sooner.
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 // Prerender every locale so pages are served from the ISR cache instead of
 // being rendered on each request.

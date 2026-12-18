@@ -21,7 +21,7 @@ The website is a Next.js project that reads its data from Supabase (Postgres). D
 ## Data & caching
 
 ```
-Supabase ──(pages of 400 rows)──> Data Cache (1 h, tagged) ──> server pages ──(one slice)──> browser
+Supabase ──(pages of 400 rows)──> Data Cache (1 week, tagged) ──> server pages ──(one slice)──> browser
 ```
 
 **1. Reading from Supabase** (`lib/serverArtifacts.ts`)
@@ -33,8 +33,8 @@ Supabase ──(pages of 400 rows)──> Data Cache (1 h, tagged) ──> serve
 
 | Layer                                 | Scope                       | Lifetime               | Purpose                                                                                                                                                                                   |
 | ------------------------------------- | --------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js Data Cache (`unstable_cache`) | All requests, all instances | 1 day, or on demand    | One entry per 400-row page (an entry is limited to 2 MB). Supabase is queried about once a day, plus once per publish.                                                                    |
-| ISR (`revalidate = 86400`)            | Rendered HTML per locale    | 1 day, or on demand    | Home, collection, map, download and artifact pages are served as static HTML. Artifact and collection pages render on first visit. `/search` is static too: it reads its filters from the URL in the browser. |
+| Next.js Data Cache (`unstable_cache`) | All requests, all instances | 1 week, or on demand   | One entry per 400-row page (an entry is limited to 2 MB). Supabase is queried about once a week, plus once per publish.                                                                  |
+| ISR (`revalidate = 604800`)           | Rendered HTML per locale    | 1 week, or on demand   | Home, collection, map, download and artifact pages are served as static HTML. Artifact and collection pages render on first visit. `/search` is static too: it reads its filters from the URL in the browser. |
 | React `cache()`                       | One render                  | One request            | Layout, page and `generateMetadata` share a single fetch.                                                                                                                                 |
 | Stable array + search index           | Server instance memory      | Until the data changes | `fetchArtifactsServer` returns the same array while the content fingerprint is unchanged, so the search index is built only once (first search ~180 ms, then ~20 ms).                     |
 | Browser search index                  | Memory, sessionStorage, IndexedDB | Until the data version changes | `lib/clientIndex.ts`. `/api/search-index` (whole index, ~1.5 MB, ~250 KB gzipped) and `/api/data-version` are static ISR routes refreshed with the pages. A tab checks the version at most every 10 min (sessionStorage) and downloads the index only when its IndexedDB copy is outdated. |

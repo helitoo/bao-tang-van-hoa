@@ -8,7 +8,7 @@ import {
 } from "@/lib/serverArtifacts";
 
 // Static per locale, regenerated with the data cache (see lib/serverArtifacts.ts)
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export default async function Page({
   params,
