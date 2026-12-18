@@ -14,6 +14,9 @@ export type FilterSet = {
   excludeColors: string[];
 };
 
+/** Cards per page on /search (browser) and in the MCP search tool. */
+export const SEARCH_PAGE_SIZE = 32;
+
 /** Limits shared by the URL parser and lib/filterValidation.ts. */
 export const MAX_KEYWORDS = 8;
 export const MAX_KEYWORD_LENGTH = 40;

@@ -10,6 +10,7 @@ import type {
   HomeStats,
   MapArtifact,
   RelatedArtifacts,
+  SearchIndexPayload,
   SearchPage,
 } from "@/contexts/artifact";
 import { getSupabase } from "@/lib/supabase";
@@ -19,13 +20,14 @@ import { parseExplicitCoords } from "@/lib/geoCoords";
 import similarityScore from "@/lib/fuzzySearching";
 import { getFilteredArtifacts } from "@/app/[locale]/search/getFilteredArtifacts";
 import { artifactKeywords } from "@/lib/searchKeywords";
+import { SEARCH_PAGE_SIZE } from "@/lib/searchFilters";
 
 /**
  * Data access for artifacts & collections (Supabase).
  *
  * Caching layers:
  * 1. Next.js Data Cache (`unstable_cache`), shared by every request and every
- *    server instance, revalidated every hour or on demand through
+ *    server instance, revalidated every week or on demand through
  *    `POST /api/revalidate` (tags "artifacts" / "collections").
  *    Artifacts are cached in pages of ARTIFACT_PAGE_SIZE rows because a single
  *    Data Cache entry is limited to 2MB.
@@ -33,11 +35,13 @@ import { artifactKeywords } from "@/lib/searchKeywords";
  *    generateMetadata all ask for the same data).
  * 3. A last-known-good copy in memory, served if Supabase is unreachable.
  *
- * The full list stays on the server. Pages receive only what they render:
- * one search page, aggregated home stats, card summaries, map markers...
+ * Pages receive only what they render: aggregated home stats, card
+ * summaries, map markers... Search, /saved and the random button run in the
+ * browser on /api/search-index (getSearchIndexServer, lib/clientIndex.ts).
  */
 
-export const DATA_REVALIDATE_SECONDS = 86400;
+// One week: every expiry re-renders each crawled page (~18 ISR write units each). Publish refreshes at once.
+export const DATA_REVALIDATE_SECONDS = 604800;
 export const ARTIFACTS_TAG = "artifacts";
 export const COLLECTIONS_TAG = "collections";
 
@@ -264,6 +268,42 @@ export const fetchArtifactsServer = cache(async (): Promise<Artifact[]> => {
   }
 });
 
+/**
+ * Everything the browser needs to search, list saved cards and pick a random
+ * artifact on its own (/api/search-index). `version` is the content
+ * fingerprint, so the browser can tell whether its IndexedDB copy is current.
+ */
+export async function getSearchIndexServer(): Promise<SearchIndexPayload> {
+  const artifacts = await fetchArtifactsServer();
+  const keywords: Record<string, string> = {};
+  for (const a of artifacts) {
+    const text = artifactKeywords.get(a);
+    if (text) keywords[a.id] = text;
+  }
+  return {
+    version: await getDataVersionServer(),
+    artifacts: artifacts.map((a) => ({
+      id: a.id,
+      name: a.name,
+      short_description: a.short_description,
+      description: a.description,
+      categories: a.categories,
+      main_image: a.main_image,
+      author: a.author,
+      artifact_date: a.artifact_date,
+      location: a.location,
+      colors: a.colors,
+    })),
+    keywords,
+  };
+}
+
+/** Content fingerprint of the public data (/api/data-version). */
+export async function getDataVersionServer(): Promise<string> {
+  await fetchArtifactsServer();
+  return lastGoodSignature;
+}
+
 export async function getArtifactByIdServer(
   id: string,
 ): Promise<Artifact | undefined> {
@@ -457,7 +497,7 @@ export async function getNewestArtifactsServer(
   return artifacts.slice(0, limit).map(toArtifactSummary);
 }
 
-export const SEARCH_PAGE_SIZE = 32;
+export { SEARCH_PAGE_SIZE };
 
 export type SearchFilters = {
   query: string;

@@ -44,6 +44,8 @@
   "filter_btn": "今すぐ検索",
   "found": "見つかりました",
   "searching": "検索中...",
+  "loading": "読み込み中...",
+  "search_load_failed": "検索データを読み込めませんでした。ページを再読み込みしてください。",
   "artifacts": "件の遺物",
   "artifact_date": "時代",
   "artifact_author": "作者 / 出典",

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 import type { Locale } from "@/lib/lang";
 import { getImgUrl } from "@/lib/imgProcessor";
+import LoadingOverlay from "@/components/LoadingOverlay";
 import {
   CONTRIBUTE_COOLDOWN_MS,
   CONTRIBUTE_STORAGE_KEY,
@@ -427,6 +428,7 @@ export default function Supporting({ dict, locale }: { dict: any; locale: Locale
             </p>
           )}
 
+          {submitting && <LoadingOverlay label={dict.contribute_submitting} />}
           <button
             type="submit"
             disabled={submitting || coolingDown}

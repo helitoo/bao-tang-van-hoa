@@ -144,7 +144,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     }
   }, [fetchJson, savePending]);
 
-  // Leaving with unpublished edits: the site would show them only after the daily refresh
+  // Leaving with unpublished edits: the site would show them only after the weekly refresh
   useEffect(() => {
     if (pending === 0) return;
     const warn = (e: BeforeUnloadEvent) => {

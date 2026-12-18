@@ -7,9 +7,10 @@ import { motion } from "framer-motion";
 import ArtifactCard from "@/components/ArtifactCard";
 import type { ArtifactSummary } from "@/contexts/artifact";
 import { Locale } from "@/lib/lang";
+import { loadIndex } from "@/lib/clientIndex";
 
 export default function Saved({ locale, dict }: { locale: Locale; dict: any }) {
-  // Saved ids live in localStorage; only those artifacts are fetched
+  // Saved ids live in localStorage, the cards in the IndexedDB index
   const [savedArtifacts, setSavedArtifacts] = useState<ArtifactSummary[]>();
 
   useEffect(() => {
@@ -27,22 +28,21 @@ export default function Saved({ locale, dict }: { locale: Locale; dict: any }) {
       return;
     }
 
-    const controller = new AbortController();
-    const params = new URLSearchParams({
-      ids: savedIds.join(","),
-      limit: String(savedIds.length),
-      locale,
-    });
-    fetch(`/api/artifacts?${params}`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-      .then((json: { data?: ArtifactSummary[] }) => setSavedArtifacts(json.data || []))
+    // Cards come from the browser copy of the index: no server call
+    let alive = true;
+    loadIndex()
+      .then((artifacts) => {
+        const byId = new Map(artifacts.map((a) => [a.id, a]));
+        if (alive) setSavedArtifacts(savedIds.flatMap((id) => byId.get(id) ?? []));
+      })
       .catch((err) => {
-        if (controller.signal.aborted) return;
         console.error("Failed to load saved artifacts", err);
-        setSavedArtifacts([]);
+        if (alive) setSavedArtifacts([]);
       });
-    return () => controller.abort();
-  }, [locale]);
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   if (!savedArtifacts)
     return <div className="skeleton h-20 w-full rounded"></div>;

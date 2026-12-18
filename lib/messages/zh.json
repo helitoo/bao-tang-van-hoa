@@ -44,6 +44,8 @@
   "filter_btn": "立即搜索",
   "found": "找到",
   "searching": "正在搜索...",
+  "loading": "加载中...",
+  "search_load_failed": "无法加载搜索数据，请刷新页面。",
   "artifacts": "件文物",
   "artifact_date": "时代",
   "artifact_author": "作者 / 来源",
