@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -32,6 +32,10 @@ export default function Search({ locale, dict }: { locale: Locale; dict: any }) 
     () => parseUrl(locale, urlKey),
     [locale, urlKey],
   );
+  // Results follow the URL one render late: the old cards stay on screen,
+  // dimmed with the spinner (isPending), while the new ones are computed
+  const resultKey = useDeferredValue(urlKey);
+  const shown = useMemo(() => parseUrl(locale, resultKey), [locale, resultKey]);
 
   // query / cats / colors...: lựa chọn đang chỉnh trên UI (chưa áp dụng),
   // đặt lại theo URL mỗi khi URL đổi (link từ nơi khác, nút reset...)
@@ -70,21 +74,22 @@ export default function Search({ locale, dict }: { locale: Locale; dict: any }) 
 
   // Filter + rank + page, same steps as searchArtifactsServer (MCP)
   const result: SearchPage = useMemo(() => {
+    const f = shown.filters;
     if (!artifacts) {
-      return { items: [], total: 0, page: currentPage, totalPages: 0, pageSize: SEARCH_PAGE_SIZE };
+      return { items: [], total: 0, page: shown.page, totalPages: 0, pageSize: SEARCH_PAGE_SIZE };
     }
     const filtered = getFilteredArtifacts(
-      applied.query,
-      applied.cats,
+      f.query,
+      f.cats,
       artifacts,
       locale,
-      applied.colors,
-      applied.excludeCats,
-      applied.excludeColors,
-      applied.keywords,
+      f.colors,
+      f.excludeCats,
+      f.excludeColors,
+      f.keywords,
     );
     const totalPages = Math.ceil(filtered.length / SEARCH_PAGE_SIZE);
-    const page = totalPages > 0 ? Math.min(Math.max(1, currentPage), totalPages) : 1;
+    const page = totalPages > 0 ? Math.min(Math.max(1, shown.page), totalPages) : 1;
     const start = (page - 1) * SEARCH_PAGE_SIZE;
     return {
       items: filtered.slice(start, start + SEARCH_PAGE_SIZE),
@@ -93,8 +98,8 @@ export default function Search({ locale, dict }: { locale: Locale; dict: any }) 
       totalPages,
       pageSize: SEARCH_PAGE_SIZE,
     };
-  }, [artifacts, applied, currentPage, locale]);
-  const isPending = !artifacts && !loadFailed;
+  }, [artifacts, shown, locale]);
+  const isPending = (!artifacts && !loadFailed) || resultKey !== urlKey;
 
   // Hide / Show search panel
   const [showFilters, setShowFilters] = useState(true);

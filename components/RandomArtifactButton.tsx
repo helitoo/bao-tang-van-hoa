@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Locale } from "@/lib/lang";
 import { peekIndex } from "@/lib/clientIndex";
+import LoadingOverlay from "@/components/LoadingOverlay";
 
 export default function RandomArtifactButton({ locale }: { locale: Locale }) {
   const router = useRouter();
@@ -43,20 +44,7 @@ export default function RandomArtifactButton({ locale }: { locale: Locale }) {
   return (
     <>
       {busy && (
-        <motion.div
-          role="status"
-          aria-live="polite"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/30 backdrop-blur-sm cursor-wait"
-        >
-          <motion.span
-            animate={{ rotate: 360 }}
-            transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
-            className="flex h-14 w-14 items-center justify-center rounded-full bg-viet-red text-white shadow-lg"
-          >
-            <span className="sr-only">Đang chọn ngẫu nhiên...</span>
+        <LoadingOverlay label="Đang chọn ngẫu nhiên...">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="28"
@@ -76,8 +64,7 @@ export default function RandomArtifactButton({ locale }: { locale: Locale }) {
               <path d="M15 6h.01" />
               <path d="M18 9h.01" />
             </svg>
-          </motion.span>
-        </motion.div>
+        </LoadingOverlay>
       )}
 
       <motion.div

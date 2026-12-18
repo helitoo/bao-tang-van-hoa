@@ -44,6 +44,7 @@
   "filter_btn": "Search Now",
   "found": "Found",
   "searching": "Searching...",
+  "loading": "Loading...",
   "search_load_failed": "Could not load the search data. Please reload the page.",
   "artifacts": "artifacts",
   "artifact_date": "Era",

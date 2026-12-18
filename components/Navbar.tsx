@@ -9,6 +9,7 @@ import Logo from "@/components/Logo";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
 
 import { langLabels } from "@/lib/lang";
+import { showNavigationOverlay } from "@/components/NavigationOverlay";
 
 function PlayingCardsFan({ className }: { className?: string }) {
   return (
@@ -82,8 +83,10 @@ export default function Navbar({
 
   // Locale switcher
   function switchLocale(newLocale: string) {
+    if (newLocale === locale) return;
     const segments = pathname.split("/");
     segments[1] = newLocale;
+    showNavigationOverlay();
     router.push(segments.join("/"));
   }
 

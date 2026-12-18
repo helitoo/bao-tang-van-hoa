@@ -38,6 +38,7 @@
   "filter_btn": "Tìm kiếm ngay",
   "found": "Tìm thấy",
   "searching": "Đang tìm kiếm...",
+  "loading": "Đang tải...",
   "search_load_failed": "Không tải được dữ liệu tìm kiếm. Vui lòng tải lại trang.",
   "artifacts": "hiện vật",
   "artifact_date": "Niên đại",

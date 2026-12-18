@@ -1,5 +1,6 @@
 import "../globals.css";
 import { Montserrat } from "next/font/google";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -11,6 +12,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import RandomArtifactButton from "@/components/RandomArtifactButton";
 import HolidayToast from "@/components/HolidayToast";
+import NavigationOverlay from "@/components/NavigationOverlay";
 
 // ISR: pages are regenerated at most once a week (same TTL as the Supabase
 // data cache in lib/serverArtifacts.ts). POST /api/revalidate refreshes sooner.
@@ -191,6 +193,10 @@ export default async function Layout({
           <Navbar locale={locale} dict={dict} />
           {children}
           <RandomArtifactButton locale={locale as Locale} />
+          {/* useSearchParams: rendered in the browser only, the pages stay static */}
+          <Suspense fallback={null}>
+            <NavigationOverlay label={dict.loading} />
+          </Suspense>
 
           {/* Structured Data Schemas */}
           <script
