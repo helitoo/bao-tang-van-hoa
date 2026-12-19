@@ -193,11 +193,13 @@ export default function ArtifactsAdminPage() {
   const [allTotal, setAllTotal] = useState(0);
   if (unfiltered && !loading && pager.total !== allTotal) setAllTotal(pager.total);
   const [busy, setBusy] = useState(false);
+  const [statusBusy, setStatusBusy] = useState<number | null>(null);
   const editor = useEditor<Form>("artifact");
   // Dialog tools: they only fill the form, Submit saves
   const [tool, setTool] = useState<"colors" | "gps" | null>(null);
   const [gpsPlace, setGpsPlace] = useState("");
   const editingKey = editor.editing?.key;
+  const d = editor.draft;
   useEffect(() => setGpsPlace(""), [editingKey]);
 
   async function runTool(id: "colors" | "gps", fn: () => Promise<void>) {
@@ -228,12 +230,39 @@ export default function ArtifactsAdminPage() {
       header: "Status",
       className: "w-20",
       cell: (a) => (
-        <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${STATUS_BADGE[a.status]}`}>
-          {a.status}
-        </span>
+        <select
+          value={a.status}
+          disabled={a.id === d?.id || statusBusy === a.id}
+          title={a.id === d?.id ? "Change it in the detail panel" : "Saved right away"}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => quickStatus(a, e.target.value as ArtifactStatus)}
+          className={`cursor-pointer rounded px-1 py-0.5 text-[10px] font-medium outline-none disabled:cursor-default disabled:opacity-60 ${STATUS_BADGE[a.status]}`}
+        >
+          {ARTIFACT_STATUSES.map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+        </select>
       ),
     },
   ];
+
+  /** Status from the table dropdown: saved at once, published with the next Publish. */
+  async function quickStatus(row: AdminArtifactIndexRow, status: ArtifactStatus) {
+    setStatusBusy(row.id);
+    try {
+      await fetchJson("/api/admin/artifacts/fields", {
+        method: "PATCH",
+        body: JSON.stringify({ id: row.id, status }),
+      });
+      putRow({ ...row, status });
+      markChanged();
+      toast.success(`Artifact #${row.id}: ${status}`);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setStatusBusy(null);
+    }
+  }
 
   /** Updates a row shown on this page (other pages are fetched fresh anyway). */
   const putRow = useCallback((row: AdminArtifactIndexRow) => {
@@ -265,6 +294,8 @@ export default function ArtifactsAdminPage() {
 
   async function openRow(id: number) {
     if (opening !== null) return;
+    // The table stays clickable beside the panel: do not drop edits silently
+    if (editor.dirty && !window.confirm("Discard unsaved changes?")) return;
     setOpening(id);
     try {
       const full = await loadFull(id);
@@ -311,7 +342,6 @@ export default function ArtifactsAdminPage() {
     }
   }
 
-  const d = editor.draft;
   const original = editor.editing?.original;
   const set = (patch: Partial<Form>) => {
     if (d && original) {
@@ -322,8 +352,8 @@ export default function ArtifactsAdminPage() {
   };
 
   return (
-    <div className="flex flex-col gap-3 lg:flex-row">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+      <div className="min-w-0 lg:w-[45%] lg:shrink-0">
       <Toolbar
         query={query}
         onQuery={(v) => {
@@ -362,17 +392,26 @@ export default function ArtifactsAdminPage() {
         rowKey={(a) => a.id ?? "new"}
         severity={(a) => a.severity}
         onRowClick={(a) => openRow(a.id)}
+        selected={(a) => a.id === d?.id}
         loading={loading || opening !== null}
       />
       <Pager {...pager} />
       </div>
 
-      <aside className="shrink-0 lg:w-72">
-        <BatchTools onSaved={putRow} onDone={reload} />
-      </aside>
+      <div className="min-w-0 lg:flex-1">
+      {/* Hidden (not unmounted) while editing, so a running batch keeps going */}
+      <div className={d ? "hidden" : ""}>
+        <p className="mb-3 hidden rounded border border-dashed border-slate-300 p-6 text-center text-slate-500 lg:block">
+          Select an artifact to see its details
+        </p>
+        <div className="lg:max-w-sm">
+          <BatchTools onSaved={putRow} onDone={reload} />
+        </div>
+      </div>
 
       {d && (
         <EditDialog
+          inline
           title={d.id === null ? "New artifact" : `Artifact #${d.id}`}
           dirty={editor.dirty}
           busy={busy}
@@ -388,8 +427,8 @@ export default function ArtifactsAdminPage() {
             />
           }
         >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Name" severity={fieldSeverity("name", d.name)} wide>
+          <div className="grid gap-3">
+            <Field label="Name" severity={fieldSeverity("name", d.name)}>
               {(c) => <input className={c} value={d.name} onChange={(e) => set({ name: e.target.value })} />}
             </Field>
 
@@ -406,11 +445,11 @@ export default function ArtifactsAdminPage() {
                 </select>
               )}
             </Field>
-            <div className="text-[11px] text-slate-500 sm:self-end">
+            <div className="text-[11px] text-slate-500">
               {d.created_at ? `Created ${new Date(d.created_at).toLocaleString("en-GB")}` : "Not created yet"}
             </div>
 
-            <Field label="Main image URL" severity={fieldSeverity("main_image_url", d.main_image_url)} wide>
+            <Field label="Main image URL" severity={fieldSeverity("main_image_url", d.main_image_url)}>
               {(c) => (
                 <div className="flex items-start gap-2">
                   <input
@@ -423,7 +462,7 @@ export default function ArtifactsAdminPage() {
               )}
             </Field>
 
-            <Field label="Short description" severity={fieldSeverity("short_description", d.short_description)} wide>
+            <Field label="Short description" severity={fieldSeverity("short_description", d.short_description)}>
               {(c) => (
                 <textarea
                   rows={2}
@@ -434,7 +473,7 @@ export default function ArtifactsAdminPage() {
               )}
             </Field>
 
-            <Field label="Description" severity={fieldSeverity("description", d.description)} wide>
+            <Field label="Description" severity={fieldSeverity("description", d.description)}>
               {(c) => (
                 <textarea
                   rows={7}
@@ -449,7 +488,6 @@ export default function ArtifactsAdminPage() {
               label="Supporting images / sources"
               hint="one URL per line"
               severity={fieldSeverity("supporting_image_urls", d.supporting_image_urls)}
-              wide
             >
               {(c) => (
                 <textarea
@@ -533,6 +571,7 @@ export default function ArtifactsAdminPage() {
           </div>
         </EditDialog>
       )}
+      </div>
     </div>
   );
 }

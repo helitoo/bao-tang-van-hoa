@@ -317,6 +317,7 @@ export function AdminTable<T>({
   severity,
   onRowClick,
   loading,
+  selected,
 }: {
   rows: T[];
   columns: Column<T>[];
@@ -324,6 +325,8 @@ export function AdminTable<T>({
   severity: (row: T) => Severity;
   onRowClick: (row: T) => void;
   loading?: boolean;
+  /** The row shown in the detail panel */
+  selected?: (row: T) => boolean;
 }) {
   return (
     // Own scroll box: the sticky header is relative to it (top-0), so it never drifts
@@ -343,7 +346,9 @@ export function AdminTable<T>({
             <tr
               key={rowKey(row)}
               onClick={() => onRowClick(row)}
-              className={`cursor-pointer border-t border-slate-200 ${ROW_CLASS[severity(row) || "none"]}`}
+              className={`cursor-pointer border-t border-slate-200 ${ROW_CLASS[severity(row) || "none"]} ${
+                selected?.(row) ? "outline-2 -outline-offset-2 outline-slate-700" : ""
+              }`}
             >
               {columns.map((c) => (
                 <td key={c.header} className={`px-2 py-0.5 align-middle ${c.className || ""}`}>
@@ -373,6 +378,7 @@ export function EditDialog({
   onClose,
   onSubmit,
   sidebar,
+  inline,
   children,
 }: {
   title: string;
@@ -381,6 +387,8 @@ export function EditDialog({
   onClose: () => void;
   onSubmit: () => void;
   sidebar?: React.ReactNode;
+  /** Full screen on mobile, a panel in the page from lg up (no overlay) */
+  inline?: boolean;
   children: React.ReactNode;
 }) {
   useEffect(() => {
@@ -389,9 +397,14 @@ export function EditDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, busy]);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 sm:p-4">
-      <div className="flex h-full max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-white">
+  const panel = (
+      <div
+        className={
+          inline
+            ? "fixed inset-0 z-50 flex flex-col overflow-hidden bg-white lg:sticky lg:top-12 lg:right-auto lg:bottom-auto lg:left-auto lg:z-auto lg:h-[calc(100vh-70px)] lg:rounded-lg lg:border lg:border-slate-200"
+            : "flex h-full w-full max-w-6xl flex-col overflow-hidden bg-white sm:max-h-[92vh] sm:rounded-lg"
+        }
+      >
         <div className="flex items-center border-b border-slate-200 px-4 py-2">
           <h2 className="font-semibold">{title}</h2>
           {dirty && <span className="ml-2 text-xs text-amber-600">● unsaved changes</span>}
@@ -420,7 +433,10 @@ export function EditDialog({
           </button>
         </div>
       </div>
-    </div>
+  );
+  if (inline) return panel;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 sm:p-4">{panel}</div>
   );
 }
 
@@ -430,16 +446,14 @@ export function Field({
   severity,
   hint,
   children,
-  wide,
 }: {
   label: string;
   severity?: Severity;
   hint?: string;
   children: (className: string) => React.ReactNode;
-  wide?: boolean;
 }) {
   return (
-    <label className={`block ${wide ? "sm:col-span-2" : ""}`}>
+    <label className="block">
       <span className="mb-0.5 block text-[11px] font-medium text-slate-600">
         {label}
         {hint && <span className="ml-1 font-normal text-slate-400">({hint})</span>}

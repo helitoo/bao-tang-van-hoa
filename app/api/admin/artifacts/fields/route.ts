@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { jsonError, NO_STORE, requireAdmin } from "@/lib/adminAuth";
+import { ARTIFACT_STATUSES } from "@/lib/adminTypes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,9 +10,10 @@ export const dynamic = "force-dynamic";
 const HEX = /^#[0-9A-F]{6}$/i;
 
 /**
- * Batch tools (admin sidebar): update only colors / coordinates of
- * one artifact, leaving every other field and its relations untouched.
- * Does not revalidate: the batch calls /api/admin/revalidate once at the end.
+ * Batch tools and the table's status dropdown: update only colors /
+ * coordinates / status of one artifact, leaving every other field and its
+ * relations untouched. Does not revalidate: Publish (/api/admin/revalidate)
+ * refreshes the site once for the whole batch.
  * Optimistic locking: with `updated_at` (the version the batch saw), the row
  * is written only if nobody changed it since; otherwise 409 and nothing saved.
  */
@@ -45,6 +47,13 @@ export async function PATCH(request: NextRequest) {
       return jsonError("Coordinates must be two numbers: lat, lng", 400);
     }
     update.coordinates = c;
+  }
+
+  if ("status" in body) {
+    if (!ARTIFACT_STATUSES.includes(body.status as never)) {
+      return jsonError(`Status must be one of ${ARTIFACT_STATUSES.join(", ")}`, 400);
+    }
+    update.status = body.status;
   }
 
   if (Object.keys(update).length === 0) return jsonError("Nothing to update", 400);
