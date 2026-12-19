@@ -59,7 +59,7 @@ export default function CollectionClient({
   return (
     <div className="w-full space-y-8">
       {/* Search Header Bar */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-4 md:p-6 shadow-xs max-w-2xl mx-auto">
+      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-4 md:p-6 max-w-2xl mx-auto">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -73,7 +73,7 @@ export default function CollectionClient({
               placeholder={dict.collection_search_placeholder || "Tìm kiếm bộ sưu tập theo tên..."}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-stone-50 dark:bg-stone-800 border-2 border-stone-200 dark:border-stone-700 rounded-sm pl-4 pr-10 py-2 focus:outline-none focus:border-viet-red transition-colors text-sm font-medium shadow-xs"
+              className="w-full bg-stone-50 dark:bg-stone-800 border-2 border-stone-200 dark:border-stone-700 rounded-sm pl-4 pr-10 py-2 focus:outline-none focus:border-viet-red transition-colors text-sm font-medium"
             />
             {searchTerm && (
               <button
@@ -88,7 +88,7 @@ export default function CollectionClient({
           </div>
           <button
             type="submit"
-            className="btn bg-viet-red text-white px-5 py-2 rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-red-800 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs shrink-0"
+            className="btn bg-viet-red text-white px-5 py-2 rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-red-800 transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

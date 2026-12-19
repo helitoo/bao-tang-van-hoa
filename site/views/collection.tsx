@@ -67,10 +67,10 @@ export default function Collection({ collection, total, page, pages }: Collectio
           <h1 className="text-3xl md:text-5xl font-extrabold text-stone-900 dark:text-stone-100 tracking-tight mb-4 max-w-4xl">
             {collection.name}
           </h1>
-          <div className="h-1 w-24 bg-viet-red shadow-lg mb-6"></div>
+          <div className="h-1 w-24 bg-viet-red mb-6"></div>
 
           <div className="flex items-center gap-2 mb-4">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-viet-red px-3 py-1 rounded-full shadow-xs">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-viet-red px-3 py-1 rounded-full">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="13"

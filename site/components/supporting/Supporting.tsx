@@ -43,7 +43,7 @@ function formatRemaining(ms: number) {
 
 // ------------------------------------------------------------------- styles
 const inputClass =
-  "w-full bg-white dark:bg-stone-800 border-2 border-stone-200 dark:border-stone-700 rounded-sm px-4 py-2 focus:outline-none focus:border-viet-red transition-colors text-sm shadow-sm font-medium dark:text-stone-100 placeholder:text-stone-400";
+  "w-full bg-white dark:bg-stone-800 border-2 border-stone-200 dark:border-stone-700 rounded-sm px-4 py-2 focus:outline-none focus:border-viet-red transition-colors text-sm font-medium dark:text-stone-100 placeholder:text-stone-400";
 const errorInputClass = "!border-viet-red";
 
 function Field({
@@ -190,7 +190,7 @@ export default function Supporting({ dict, locale }: { dict: any; locale: Locale
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -16 }}
-          className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-8 md:p-12 text-center space-y-4 shadow-sm"
+          className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-8 md:p-12 text-center space-y-4"
         >
           <div className="mx-auto w-14 h-14 rounded-full bg-viet-red/10 text-viet-red flex items-center justify-center">
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -225,7 +225,7 @@ export default function Supporting({ dict, locale }: { dict: any; locale: Locale
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -16 }}
-          className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-6 md:p-8 space-y-6 shadow-sm"
+          className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-6 md:p-8 space-y-6"
         >
           <p className="text-[11px] text-stone-500 dark:text-stone-400">
             <span className="text-viet-red font-bold">*</span> {dict.contribute_required_note}

@@ -71,11 +71,10 @@ export default function Statistics({
           <motion.div
             whileHover={{ scale: 1.02 }}
             transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className={`col-span-2 md:col-span-1 md:row-span-2 bg-white dark:bg-stone-800/50 p-4 border border-stone-200 dark:border-stone-800 flex flex-col items-center justify-center text-center shadow-sm relative overflow-hidden group ${!stats && "skeleton"}`}
+            className={`col-span-2 md:col-span-1 md:row-span-2 bg-white dark:bg-stone-800/50 p-4 border border-stone-200 dark:border-stone-800 flex flex-col items-center justify-center text-center relative overflow-hidden group ${!stats && "skeleton"}`}
           >
             {stats && (
               <>
-                <div className="halftone-bg absolute inset-0 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity"></div>
                 <span className="text-[8px] md:text-[10px] font-extralight uppercase tracking-[0.2em] text-stone-400 mb-2">
                   {dict.stats_total}
                 </span>
@@ -84,7 +83,7 @@ export default function Statistics({
                   whileInView={{ scale: 1, opacity: 1 }}
                   viewport={{ once: true }}
                   transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
-                  className="text-4xl md:text-6xl font-extrabold text-viet-red drop-shadow-sm tabular-nums"
+                  className="text-4xl md:text-6xl font-extrabold text-viet-red tabular-nums"
                 >
                   {stats.total}
                 </motion.span>

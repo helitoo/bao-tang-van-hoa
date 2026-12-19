@@ -30,7 +30,7 @@ export default function CollectionCard({
       whileHover={{ y: -5, scale: 1.01 }}
       whileTap={{ scale: 0.98 }}
       transition={{ type: "spring", stiffness: 350, damping: 25 }}
-      className="group bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm hover:shadow-xl hover:border-viet-red/40 dark:hover:border-viet-red/40 transition-shadow duration-300 overflow-hidden flex flex-col h-full rounded-xs"
+      className="group bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 hover:border-viet-red/40 dark:hover:border-viet-red/40 transition-colors duration-300 overflow-hidden flex flex-col h-full rounded-xs"
     >
       <div className="overflow-hidden relative flex items-center justify-center aspect-square">
         <SkeletonImage
@@ -41,7 +41,7 @@ export default function CollectionCard({
           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
         />
         <div className="absolute top-2 left-2 flex flex-col gap-1 z-10 pointer-events-none">
-          <span className="text-[9px] font-bold tracking-tight px-2 py-0.5 rounded-xs shadow-sm backdrop-blur-md text-white bg-viet-red/80 flex items-center gap-1">
+          <span className="text-[9px] font-bold tracking-tight px-2 py-0.5 rounded-xs backdrop-blur-md text-white bg-viet-red/80 flex items-center gap-1">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="12"

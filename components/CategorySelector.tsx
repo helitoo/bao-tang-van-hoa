@@ -95,9 +95,9 @@ export default function CategorySelector({
       <div
         className={`w-3.5 h-3.5 rounded-xs flex items-center justify-center transition-all duration-150 shrink-0 ${
           mode === "include"
-            ? "bg-viet-red border border-viet-red text-white shadow-xs scale-105"
+            ? "bg-viet-red border border-viet-red text-white scale-105"
             : mode === "exclude"
-            ? "bg-viet-red border border-viet-red text-white shadow-xs scale-105"
+            ? "bg-viet-red border border-viet-red text-white scale-105"
             : "bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 group-hover:border-stone-400 dark:group-hover:border-stone-500"
         }`}
       >

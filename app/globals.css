@@ -25,13 +25,11 @@
 body {
   font-family: var(--font-montserrat), "Montserrat", sans-serif;
   font-weight: 500; /* Medium 500 as default */
-  background-color: #f7f3e9; /* Light mode cream */
-  background-image: url("https://www.transparenttextures.com/patterns/paper-fibers.png");
+  background-color: #f5f5f4; /* stone-100, same as the navbar */
   transition: background-color 0.3s ease;
 }
 .dark body {
-  background-color: #1c1917; /* Dark mode stone-900 */
-  background-image: url("https://www.transparenttextures.com/patterns/dark-matter.png");
+  background-color: #1c1917; /* stone-900, same as the navbar */
   color: #e7e5e4;
 }
 h1,
@@ -44,16 +42,6 @@ h4 {
 }
 .viet-red {
   color: #ab3b56;
-}
-
-/* Halftone pattern effect */
-.halftone-bg {
-  background-image: radial-gradient(#ab3b56 0.5px, transparent 0);
-  background-size: 10px 10px;
-}
-.dark .halftone-bg {
-  background-image: radial-gradient(#ab3b56 0.5px, transparent 0);
-  background-size: 10px 10px;
 }
 
 /* Custom scrollbar for dark mode */
@@ -150,7 +138,7 @@ h4 {
   color: white;
   font-weight: 800;
   font-size: 13px;
-  box-shadow: 0 4px 12px rgba(171, 59, 86, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.85);
+  border: 3px solid rgba(255, 255, 255, 0.85);
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -172,7 +160,6 @@ h4 {
   border-radius: 9999px;
   background: #ab3b56;
   border: 3px solid #ffffff;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
   cursor: pointer;
   transition: transform 0.2s ease;
 }
@@ -188,12 +175,20 @@ h4 {
   border-radius: 9999px;
 }
 
+/* Flat style: Leaflet's own controls, popups and tooltips draw no shadow */
+.leaflet-bar,
+.leaflet-control-layers,
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip,
+.leaflet-tooltip {
+  box-shadow: none !important;
+}
+
 /* Custom Leaflet popup */
 .leaflet-popup-content-wrapper {
   padding: 0 !important;
   border-radius: 8px !important;
   overflow: hidden !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
 }
 
 .leaflet-popup-content {
@@ -209,7 +204,6 @@ h4 {
 /* Layer Switcher styling */
 .leaflet-control-layers {
   border-radius: 8px !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
   border: 1px solid rgba(0, 0, 0, 0.1) !important;
   font-family: inherit !important;
   font-size: 12px !important;

@@ -17,7 +17,7 @@ export default function LoadingOverlay({ label, children }: { label: string; chi
       <motion.span
         animate={{ rotate: 360 }}
         transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-viet-red text-white shadow-lg"
+        className="flex h-14 w-14 items-center justify-center rounded-full bg-viet-red text-white"
       >
         <span className="sr-only">{label}</span>
         {children ?? (

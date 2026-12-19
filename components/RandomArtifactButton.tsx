@@ -74,10 +74,9 @@ export default function RandomArtifactButton({ locale }: { locale: Locale }) {
           whileHover={{
             scale: 1.1,
             rotate: 15,
-            boxShadow: "0 10px 25px -5px rgba(171, 59, 86, 0.5)",
           }}
           whileTap={{ scale: 0.92, rotate: -15 }}
-          className="relative btn bg-viet-red text-white p-3.5 rounded-full shadow-lg transition-colors duration-200 flex items-center justify-center cursor-pointer"
+          className="relative btn bg-viet-red text-white p-3.5 rounded-full transition-colors duration-200 flex items-center justify-center cursor-pointer"
           title="Khám phá ngẫu nhiên (I feel lucky)"
         >
           <svg

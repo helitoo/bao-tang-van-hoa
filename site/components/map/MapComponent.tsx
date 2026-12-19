@@ -291,7 +291,7 @@ export default function MapComponent({ locale, dict, artifacts }: MapComponentPr
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setIsSidebarOpen((prev) => !prev)}
-            className="btn h-9 px-3 bg-white/95 dark:bg-stone-900/95 text-stone-700 dark:text-stone-200 rounded-lg shadow-md border border-stone-200/80 dark:border-stone-800 text-xs font-bold flex items-center gap-1.5 backdrop-blur-md hover:text-viet-red transition-all cursor-pointer"
+            className="btn h-9 px-3 bg-white/95 dark:bg-stone-900/95 text-stone-700 dark:text-stone-200 rounded-lg border border-stone-200/80 dark:border-stone-800 text-xs font-bold flex items-center gap-1.5 backdrop-blur-md hover:text-viet-red transition-all cursor-pointer"
             title={
               isSidebarOpen
                 ? dict.map_collapse || "Thu gọn danh sách"
@@ -345,7 +345,7 @@ export default function MapComponent({ locale, dict, artifacts }: MapComponentPr
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.95 }}
             onClick={handleResetView}
-            className="btn h-9 px-3 bg-white/95 dark:bg-stone-900/95 text-stone-700 dark:text-stone-200 rounded-lg shadow-md border border-stone-200/80 dark:border-stone-800 text-xs font-bold flex items-center gap-1.5 backdrop-blur-md hover:text-viet-red transition-all cursor-pointer"
+            className="btn h-9 px-3 bg-white/95 dark:bg-stone-900/95 text-stone-700 dark:text-stone-200 rounded-lg border border-stone-200/80 dark:border-stone-800 text-xs font-bold flex items-center gap-1.5 backdrop-blur-md hover:text-viet-red transition-all cursor-pointer"
             title={dict.map_overview || "Toàn cảnh"}
           >
             <svg
@@ -369,7 +369,7 @@ export default function MapComponent({ locale, dict, artifacts }: MapComponentPr
         </div>
 
         {/* Right Action Buttons: Zoom & Map Mode */}
-        <div className="flex items-center gap-1 sm:gap-1.5 pointer-events-auto bg-white/95 dark:bg-stone-900/95 p-1 rounded-lg shadow-md border border-stone-200/80 dark:border-stone-800 backdrop-blur-md">
+        <div className="flex items-center gap-1 sm:gap-1.5 pointer-events-auto bg-white/95 dark:bg-stone-900/95 p-1 rounded-lg border border-stone-200/80 dark:border-stone-800 backdrop-blur-md">
           {/* Zoom In Button */}
           <motion.button
             whileHover={{ scale: 1.08 }}
@@ -465,7 +465,7 @@ export default function MapComponent({ locale, dict, artifacts }: MapComponentPr
 
       {/* Floating Left Sidebar */}
       <div
-        className={`absolute top-14 left-3 bottom-3 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] z-20 pointer-events-auto bg-white/95 dark:bg-stone-900/95 backdrop-blur-md rounded-xl shadow-2xl border border-stone-200/80 dark:border-stone-800 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
+        className={`absolute top-14 left-3 bottom-3 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] z-20 pointer-events-auto bg-white/95 dark:bg-stone-900/95 backdrop-blur-md rounded-xl border border-stone-200/80 dark:border-stone-800 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
           isSidebarOpen
             ? "translate-x-0 opacity-100"
             : "-translate-x-[120%] opacity-0 pointer-events-none"

@@ -21,13 +21,12 @@ export default function IntroductionSection({ dict }: { dict: any }) {
       </motion.div>
 
       <motion.div
-        className="relative p-5 rounded-sm dark:bg-stone-900 mb-16 overflow-hidden transition-colors duration-300 border border-stone-200/60 dark:border-stone-800/80 shadow-sm"
+        className="relative p-5 rounded-sm dark:bg-stone-900 mb-16 overflow-hidden transition-colors duration-300 border border-stone-200/60 dark:border-stone-800/80"
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
       >
-        <div className="halftone-bg absolute inset-0 pointer-events-none"></div>
         <div className="relative z-10">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}

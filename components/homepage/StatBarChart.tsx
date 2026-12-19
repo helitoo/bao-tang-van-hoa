@@ -15,7 +15,7 @@ export default function StatBarChart({
 }) {
   return (
     <div
-      className={`bg-white dark:bg-stone-800/50 p-3 md:p-5 border border-stone-200 dark:border-stone-800 shadow-sm flex flex-col transition-colors duration-300 ${className}`}
+      className={`bg-white dark:bg-stone-800/50 p-3 md:p-5 border border-stone-200 dark:border-stone-800 flex flex-col transition-colors duration-300 ${className}`}
     >
       <h4 className="text-[9px] md:text-[10px] font-extralight uppercase tracking-widest text-stone-400 dark:text-stone-500 mb-3 border-b border-stone-100 dark:border-stone-800 pb-2 flex items-center flex-shrink-0">
         <span className="w-1 h-1 bg-viet-red mr-2"></span>

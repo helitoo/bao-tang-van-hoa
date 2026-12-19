@@ -112,7 +112,7 @@ export default function Download({
 
   return (
     <motion.div
-      className="mt-8 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-6 md:p-8 shadow-sm transition-colors text-left"
+      className="mt-8 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm p-6 md:p-8 transition-colors text-left"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
@@ -193,7 +193,7 @@ export default function Download({
           {/* CSV File Option */}
           <motion.div
             whileHover={{ y: -3, scale: 1.01 }}
-            className="p-4 rounded-sm border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 hover:border-viet-red/50 hover:shadow-md transition-all flex flex-col justify-between"
+            className="p-4 rounded-sm border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 hover:border-viet-red/50 transition-all flex flex-col justify-between"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -219,7 +219,7 @@ export default function Download({
                   "text/csv;charset=utf-8",
                 )
               }
-              className="mt-4 w-full bg-viet-red text-white py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-red-800 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              className="mt-4 w-full bg-viet-red text-white py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-red-800 transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -243,7 +243,7 @@ export default function Download({
           {/* TXT / Markdown File Option */}
           <motion.div
             whileHover={{ y: -3, scale: 1.01 }}
-            className="p-4 rounded-sm border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 hover:border-viet-red/50 hover:shadow-md transition-all flex flex-col justify-between"
+            className="p-4 rounded-sm border border-stone-200 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 hover:border-viet-red/50 transition-all flex flex-col justify-between"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -269,7 +269,7 @@ export default function Download({
                   "text/plain;charset=utf-8",
                 )
               }
-              className="mt-4 w-full bg-stone-900 dark:bg-stone-700 text-white py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-viet-red dark:hover:bg-viet-red transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              className="mt-4 w-full bg-stone-900 dark:bg-stone-700 text-white py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider hover:bg-viet-red dark:hover:bg-viet-red transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"

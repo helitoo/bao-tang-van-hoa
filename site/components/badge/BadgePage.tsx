@@ -28,12 +28,12 @@ export default function BadgePage({ dict }: { dict: any }) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: index * 0.05 }}
               whileHover={{ y: -6 }}
-              className="flex flex-col items-center group m-2 sm:m-4 md:m-6 pb-5 p-5 rounded-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm hover:shadow-lg transition-shadow"
+              className="flex flex-col items-center group m-2 sm:m-4 md:m-6 pb-5 p-5 rounded-sm bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 transition-colors"
             >
               <img
                 src={item.url}
                 alt={item.name}
-                className="h-36 md:h-48 w-auto object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105"
+                className="h-36 md:h-48 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
                 draggable={false}
               />
 

@@ -56,7 +56,7 @@ export default function ColorSelector({
       aria-label={tooltipText}
       className={`group relative w-6.5 h-6.5 rounded-full border transition-all flex items-center justify-center cursor-pointer select-none ${
         mode !== "none"
-          ? "scale-110 border-viet-red ring-2 ring-viet-red/60 shadow-md"
+          ? "scale-110 border-viet-red ring-2 ring-viet-red/60"
           : "border-stone-300 dark:border-stone-600 hover:scale-105"
       } ${className}`}
       style={{ backgroundColor: hex }}
@@ -65,7 +65,7 @@ export default function ColorSelector({
       {mode === "include" && (
         <span
           title={tooltipText}
-          className="w-4 h-4 rounded-full bg-viet-red text-white flex items-center justify-center shadow-xs animate-in fade-in zoom-in-75 duration-150"
+          className="w-4 h-4 rounded-full bg-viet-red text-white flex items-center justify-center animate-in fade-in zoom-in-75 duration-150"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -88,7 +88,7 @@ export default function ColorSelector({
       {mode === "exclude" && (
         <span
           title={tooltipText}
-          className="w-4 h-4 rounded-full bg-viet-red text-white flex items-center justify-center shadow-xs animate-in fade-in zoom-in-75 duration-150"
+          className="w-4 h-4 rounded-full bg-viet-red text-white flex items-center justify-center animate-in fade-in zoom-in-75 duration-150"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
