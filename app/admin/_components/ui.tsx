@@ -378,6 +378,7 @@ export function EditDialog({
   onClose,
   onSubmit,
   sidebar,
+  actions,
   inline,
   children,
 }: {
@@ -387,6 +388,8 @@ export function EditDialog({
   onClose: () => void;
   onSubmit: () => void;
   sidebar?: React.ReactNode;
+  /** Buttons in the title bar, before × */
+  actions?: React.ReactNode;
   /** Full screen on mobile, a panel in the page from lg up (no overlay) */
   inline?: boolean;
   children: React.ReactNode;
@@ -408,7 +411,8 @@ export function EditDialog({
         <div className="flex items-center border-b border-slate-200 px-4 py-2">
           <h2 className="font-semibold">{title}</h2>
           {dirty && <span className="ml-2 text-xs text-amber-600">● unsaved changes</span>}
-          <button onClick={onClose} disabled={busy} className="ml-auto px-2 text-lg leading-none text-slate-500">
+          {actions && <div className="ml-auto flex items-center gap-1">{actions}</div>}
+          <button onClick={onClose} disabled={busy} className={`${actions ? "" : "ml-auto "}px-2 text-lg leading-none text-slate-500`}>
             ×
           </button>
         </div>
