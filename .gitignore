@@ -43,3 +43,5 @@ next-env.d.ts
 # static site build (site/)
 /site-out/
 /.site-build/
+
+crawler
