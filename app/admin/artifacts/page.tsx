@@ -522,6 +522,15 @@ export default function ArtifactsAdminPage() {
           busy={busy}
           onClose={editor.close}
           onSubmit={() => submit()}
+          actions={
+            <button
+              type="button"
+              onClick={() => openStall(toStall(d, stall?.mode ?? "flexibly"))}
+              className="rounded border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-100"
+            >
+              Add to stall
+            </button>
+          }
           sidebar={
             <RelationSidebar
               categoryIds={d.category_ids}
@@ -533,15 +542,8 @@ export default function ArtifactsAdminPage() {
           }
         >
           <ArtifactFields key={editingKey} d={d} set={(p) => set(p as Partial<Form>)}>
-            <div className="flex items-center gap-2 text-[11px] text-slate-500">
+            <div className="text-[11px] text-slate-500">
               {d.created_at ? `Created ${new Date(d.created_at).toLocaleString("en-GB")}` : "Not created yet"}
-              <button
-                type="button"
-                onClick={() => openStall(toStall(d, stall?.mode ?? "flexibly"))}
-                className="ml-auto rounded border border-slate-300 bg-white px-2 py-0.5 text-slate-700 hover:bg-slate-100"
-              >
-                Add to stall
-              </button>
             </div>
           </ArtifactFields>
         </EditDialog>
