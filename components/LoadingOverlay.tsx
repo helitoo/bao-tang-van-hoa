@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 
-/** Dims the page with a spinner while something the visitor started is running. */
+/** Dims the page with a spinner while something the visitor (or an admin, see AdminGate) started is running. */
 export default function LoadingOverlay({ label, children }: { label: string; children?: ReactNode }) {
   return (
     <motion.div

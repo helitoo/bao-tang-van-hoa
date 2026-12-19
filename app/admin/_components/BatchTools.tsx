@@ -44,7 +44,8 @@ export default function BatchTools({
   /** A run ended: the table reloads its page */
   onDone: () => void;
 }) {
-  const fetchJson = useAdminFetch();
+  // Quiet: a run lasts minutes and keeps the Stop button usable
+  const fetchJson = useAdminFetch(true);
   const [running, setRunning] = useState<ToolId | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0, ok: 0 });
   const [current, setCurrent] = useState<AdminArtifact | null>(null);
