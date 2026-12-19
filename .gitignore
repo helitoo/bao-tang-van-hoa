@@ -44,4 +44,4 @@ next-env.d.ts
 /site-out/
 /.site-build/
 
-crawler/
+crawler
