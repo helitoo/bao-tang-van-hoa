@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 
 import { collectionSeverity, fieldSeverity, type AdminCollection } from "@/lib/adminTypes";
 
-import { confirmOverwrite, isConflict, useAdminFetch, usePublish } from "../_components/AdminGate";
+import { confirmOverwrite, isConflict, useAdminFetch } from "../_components/AdminGate";
 import { useEditor } from "../_components/useEditor";
 import {
   AdminTable,
@@ -29,7 +29,6 @@ const toForm = (c: AdminCollection): Form => ({
 
 export default function CollectionsAdminPage() {
   const fetchJson = useAdminFetch();
-  const { markChanged } = usePublish();
   const [query, setQuery] = useState("");
   const [severity, setSeverity] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,7 +72,6 @@ export default function CollectionsAdminPage() {
       );
       reload();
       editor.finish();
-      markChanged();
       toast.success(payload.id === null ? `Created collection #${id}` : `Saved collection #${id}`);
     } catch (err) {
       if (isConflict(err) && payload.id !== null) {

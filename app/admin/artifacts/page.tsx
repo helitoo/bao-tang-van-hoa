@@ -13,7 +13,7 @@ import {
   type ArtifactStatus,
 } from "@/lib/adminTypes";
 
-import { confirmOverwrite, isConflict, useAdminFetch, usePublish } from "../_components/AdminGate";
+import { confirmOverwrite, isConflict, useAdminFetch } from "../_components/AdminGate";
 import { useEditor } from "../_components/useEditor";
 import BatchTools from "../_components/BatchTools";
 import {
@@ -177,7 +177,6 @@ const STATUS_BADGE: Record<ArtifactStatus, string> = {
 
 export default function ArtifactsAdminPage() {
   const fetchJson = useAdminFetch();
-  const { markChanged } = usePublish();
   const [opening, setOpening] = useState<number | null>(null);
   const [collections, setCollections] = useState<CollectionOption[]>([]);
   const [query, setQuery] = useState("");
@@ -246,7 +245,7 @@ export default function ArtifactsAdminPage() {
     },
   ];
 
-  /** Status from the table dropdown: saved at once, published with the next Publish. */
+  /** Status from the table dropdown: saved at once, public after the next publish workflow. */
   async function quickStatus(row: AdminArtifactIndexRow, status: ArtifactStatus) {
     setStatusBusy(row.id);
     try {
@@ -255,7 +254,6 @@ export default function ArtifactsAdminPage() {
         body: JSON.stringify({ id: row.id, status }),
       });
       putRow({ ...row, status });
-      markChanged();
       toast.success(`Artifact #${row.id}: ${status}`);
     } catch (err) {
       toast.error((err as Error).message);
@@ -326,7 +324,6 @@ export default function ArtifactsAdminPage() {
       if (payload.id === null) reload(); // the new artifact goes to the top of page 1
       else putRow(toIndexRow({ ...payload, id, updated_at }));
       editor.finish();
-      markChanged();
       toast.success(payload.id === null ? `Created artifact #${id}` : `Saved artifact #${id}`);
     } catch (err) {
       if (isConflict(err) && payload.id !== null) {

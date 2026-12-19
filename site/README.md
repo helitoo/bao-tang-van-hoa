@@ -1,6 +1,6 @@
 # site/: bộ sinh site tĩnh
 
-Đọc Supabase một lần, render mọi trang công khai ra HTML trong `site-out/`, sẵn sàng cho `wrangler pages deploy site-out` (Cloudflare Pages). Chưa deploy ở bước này. Workflow publish được thêm ở PR sau.
+Đọc Supabase một lần, render mọi trang công khai ra HTML trong `site-out/`, rồi workflow **Publish site (Cloudflare Pages)** (`.github/workflows/publish.yml`) đẩy lên bằng `wrangler pages deploy site-out` và làm mới cache API trên Vercel. Cách vận hành: [docs/van-hanh.md](../docs/van-hanh.md).
 
 ```bash
 npm run site:build                              # build vào site-out/, cần SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (.env)

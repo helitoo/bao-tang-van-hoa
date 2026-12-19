@@ -48,3 +48,13 @@ jobs:
             || npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main
           npx --yes wrangler@4 pages deploy site-out --project-name "$PROJECT" --branch main \
             --commit-hash "$GITHUB_SHA" --commit-message "publish ${GITHUB_SHA::7}"
+
+      # Sau khi site đã lên: làm mới cache dữ liệu của MCP, /api/artifacts, /api/export trên Vercel.
+      # Làm sau deploy để mọi `url` mà MCP trả về đều đã có trang.
+      - name: Refresh API cache (Vercel)
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+        run: |
+          test -n "$REVALIDATE_SECRET" || { echo "::error::Thiếu secret REVALIDATE_SECRET"; exit 1; }
+          curl --fail-with-body --silent --show-error -X POST "$API_URL/api/admin/revalidate" \
+            -H "Authorization: Bearer $REVALIDATE_SECRET"

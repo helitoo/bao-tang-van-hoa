@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * Server-only Supabase client.
  *
  * The site only reads public data, so it uses the publishable key and relies
- * on the read-only RLS policies from data/insert.sql. The env vars are not
+ * on the read-only RLS policies (supabase/migrations/). The env vars are not
  * prefixed with NEXT_PUBLIC_, so they never reach the browser bundle.
  */
 let client: SupabaseClient | null = null;
