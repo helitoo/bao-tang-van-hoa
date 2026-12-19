@@ -7,7 +7,7 @@
 - Một kho lưu trữ số các hiện vật văn hóa và lịch sử Việt Nam. Tên và mô tả hiện vật luôn bằng tiếng Việt.
 - Dữ liệu lưu trong Supabase (Postgres). Hệ thống có hai phần:
   - **Site công khai:** HTML tĩnh trên Cloudflare Pages, sinh ra bởi `site/` (`npm run site:build`). Chỉ có tiếng Việt (`site/shims/lang.ts`). Tìm kiếm, Đã lưu và Ngẫu nhiên gọi RPC công khai của Supabase từ trình duyệt.
-  - **App Next.js 16 (App Router)** trên gói miễn phí của Vercel (`btvh.vercel.app`): chỉ còn `/admin` và `/api/*`. Mọi URL công khai cũ chuyển hướng 301 sang site tĩnh (`next.config.ts`).
+  - **App Next.js 16 (App Router)** trên gói miễn phí của Vercel (`haccollection.com`): chỉ còn `/admin` và `/api/*`. Mọi URL công khai cũ chuyển hướng 301 sang site tĩnh (`next.config.ts`).
 - README giải thích các tầng cache và thuật toán tìm kiếm. `docs/van-hanh.md` là hướng dẫn vận hành (phát hành, deploy, secret, hạn mức, sự cố). `site/README.md` mô tả bộ sinh site.
 - Trang web không gọi LLM nào. `/api/mcp` là một máy chủ MCP công khai, chỉ đọc (`lib/mcp/`): agent của người truy cập tự suy luận, còn máy chủ chỉ tra cứu và trả về các liên kết trang để trích dẫn.
 - Thư viện tham khảo gồm khoảng 60% tiếng Pháp và 40% tiếng Việt. Chữ Hán chỉ xuất hiện như chú thích phụ, không bao giờ là ngôn ngữ chính của một cuốn sách. Mọi tính năng xử lý văn bản (tìm kiếm, OCR, chuẩn hóa) phải hoạt động với tiếng Pháp và với tiếng Việt gõ có dấu hoặc không dấu.
@@ -45,13 +45,13 @@ Trước khi sửa một hàm, component, route, bảng, cột, kiểu dữ li�
 
 Mỗi thay đổi code phải cập nhật tài liệu mô tả nó **trong cùng PR**. Tài liệu sai còn hại hơn không có: agent và người đóng góp đọc tài liệu trước khi đọc code, và sẽ làm theo cái đã cũ.
 
-| Bạn đổi | Cập nhật |
-| --- | --- |
-| Kiến trúc, cache, tìm kiếm, biến môi trường, tool MCP | `README.md` |
-| Workflow, secret, cách phát hành hoặc deploy, hạn mức, lỗi thường gặp | `docs/van-hanh.md` |
-| Bộ sinh site (`site/`), shim, đầu ra build | `site/README.md` |
-| Quy tắc làm việc, cấu trúc dự án, lệnh | `CLAUDE.md` (file này) |
-| Comment đầu file hoặc đầu hàm nói về hành vi bạn vừa đổi | Chính comment đó |
+| Bạn đổi                                                               | Cập nhật               |
+| --------------------------------------------------------------------- | ---------------------- |
+| Kiến trúc, cache, tìm kiếm, biến môi trường, tool MCP                 | `README.md`            |
+| Workflow, secret, cách phát hành hoặc deploy, hạn mức, lỗi thường gặp | `docs/van-hanh.md`     |
+| Bộ sinh site (`site/`), shim, đầu ra build                            | `site/README.md`       |
+| Quy tắc làm việc, cấu trúc dự án, lệnh                                | `CLAUDE.md` (file này) |
+| Comment đầu file hoặc đầu hàm nói về hành vi bạn vừa đổi              | Chính comment đó       |
 
 Trước khi mở PR, tìm trong repo theo tên thứ bạn đổi (route, biến, workflow, nút, bảng) để bắt các chỗ tài liệu còn nhắc tới nó. Nếu không tài liệu nào cần đổi, ghi một dòng "Tài liệu: không đổi, vì …" trong mô tả PR.
 
@@ -71,12 +71,12 @@ Trước khi mở PR, tìm trong repo theo tên thứ bạn đổi (route, biế
 
 Một tính năng phải giữ dưới một nửa mỗi hạn mức miễn phí:
 
-| Chỉ số | Đo cái gì | Hạn mức miễn phí | Giới hạn cho mỗi tính năng |
-| --- | --- | --- | --- |
-| Fluid Active CPU | Tổng thời gian CPU của Vercel Functions chạy trên Fluid | 4 giờ/tháng | dưới 2 giờ/tháng |
-| Ghi (ISR) | Write Unit dùng để lưu dữ liệu ISR mới | 200K/tháng | dưới 100K/tháng |
-| Dung lượng cơ sở dữ liệu | Kích thước Postgres trên Supabase | 500 MB | dưới 250 MB |
-| Dung lượng tệp | Các tệp đã lưu | 1 GB | dưới 500 MB |
+| Chỉ số                   | Đo cái gì                                               | Hạn mức miễn phí | Giới hạn cho mỗi tính năng |
+| ------------------------ | ------------------------------------------------------- | ---------------- | -------------------------- |
+| Fluid Active CPU         | Tổng thời gian CPU của Vercel Functions chạy trên Fluid | 4 giờ/tháng      | dưới 2 giờ/tháng           |
+| Ghi (ISR)                | Write Unit dùng để lưu dữ liệu ISR mới                  | 200K/tháng       | dưới 100K/tháng            |
+| Dung lượng cơ sở dữ liệu | Kích thước Postgres trên Supabase                       | 500 MB           | dưới 250 MB                |
+| Dung lượng tệp           | Các tệp đã lưu                                          | 1 GB             | dưới 500 MB                |
 
 Nếu một tính năng không đáp ứng được cả bốn, hoặc phát sinh bất kỳ mối lo nào khác (chi phí, quyền dữ liệu, bảo mật, dịch vụ trả phí), hãy dừng lại và báo cho helitoo trước khi làm tiếp.
 

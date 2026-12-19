@@ -11,10 +11,10 @@ SITE_OUT=../out npm run site:build              # thư mục ra khác
 
 Biến môi trường:
 
-| Biến | Ý nghĩa | Mặc định |
-| --- | --- | --- |
-| `SITE_URL` | Địa chỉ site tĩnh (canonical, sitemap, OG) | `NEXT_PUBLIC_SITE_URL` |
-| `API_URL` | App Next trên Vercel (MCP, `/api/export`, `/api/contribute`) | `https://btvh.vercel.app` |
+| Biến       | Ý nghĩa                                                      | Mặc định                    |
+| ---------- | ------------------------------------------------------------ | --------------------------- |
+| `SITE_URL` | Địa chỉ site tĩnh (canonical, sitemap, OG)                   | `NEXT_PUBLIC_SITE_URL`      |
+| `API_URL`  | App Next trên Vercel (MCP, `/api/export`, `/api/contribute`) | `https://haccollection.com` |
 
 ## Cách chạy
 
@@ -29,6 +29,7 @@ Biến môi trường:
 3. **Đầu ra xác định:** không có thời điểm build trong file, nên trang không đổi sẽ ra đúng các byte cũ. Cloudflare chỉ tải lên những file có hash mới, vì vậy không cần lưu lịch sử phát hành trong DB.
 
 `shims/` thay các module `next/*` khi build ngoài Next:
+
 - `next/link` thành `<a>`, và bỏ tiền tố `/vi`.
 - `next/navigation` đọc từ `window.location`.
 - `@/lib/lang` chỉ còn tiếng Việt.

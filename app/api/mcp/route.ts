@@ -1,11 +1,15 @@
 /**
  * Public MCP server: lets the visitor's own AI agent (Claude, ChatGPT,
  * Cursor...) search and read the archive. Add this URL as a connector:
- *   https://btvh.vercel.app/api/mcp
+ *   https://haccollection.com/api/mcp
  * Read-only, no login. See lib/mcp/.
  */
 
-import { CORS_HEADERS, handleMcpPost, methodNotAllowed } from "@/lib/mcp/server";
+import {
+  CORS_HEADERS,
+  handleMcpPost,
+  methodNotAllowed,
+} from "@/lib/mcp/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

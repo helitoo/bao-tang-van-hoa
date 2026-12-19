@@ -27,13 +27,17 @@ export async function GET(request: NextRequest) {
       .slice(0, MAX_IDS);
 
     const locale = (searchParams.get("locale") || "vi") as Locale;
-    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+    const page = Math.max(
+      1,
+      parseInt(searchParams.get("page") || "1", 10) || 1,
+    );
     const limit = Math.min(
       ids.length > 0 ? MAX_IDS : 100,
       Math.max(1, parseInt(searchParams.get("limit") || "20", 10) || 20),
     );
 
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://btvh.vercel.app";
+    const baseUrl =
+      process.env.NEXT_PUBLIC_SITE_URL || "https://haccollection.com";
     const allArtifacts = await fetchArtifactsServer();
     let filtered;
     if (ids.length > 0) {
@@ -80,7 +84,8 @@ export async function GET(request: NextRequest) {
       },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+          "Cache-Control":
+            "public, s-maxage=3600, stale-while-revalidate=86400",
           "Content-Type": "application/json; charset=utf-8",
         },
       },

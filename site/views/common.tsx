@@ -9,7 +9,8 @@ import HolidayToast from "@/components/HolidayToast";
 // The static site is Vietnamese only (components still take locale + dict)
 export const dict: Record<string, string> = vi;
 export const locale = "vi" as const;
-export const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://btvh.vercel.app";
+export const SITE =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://haccollection.com";
 
 /** Everything around the page: navbar, footer, theme, random button. */
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -28,7 +29,9 @@ export function JsonLd({ data }: { data: unknown }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+      }}
     />
   );
 }

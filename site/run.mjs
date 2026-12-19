@@ -12,12 +12,20 @@ import tailwind from "@tailwindcss/postcss";
 const root = process.cwd();
 const OUT = path.resolve(process.env.SITE_OUT || "site-out");
 // SITE_URL: where the static site is served; API_URL: the Vercel app (MCP, admin, /api/*)
-const SITE = (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://btvh.vercel.app").replace(/\/$/, "");
-const API = (process.env.API_URL || "https://btvh.vercel.app").replace(/\/$/, "");
+const SITE = (
+  process.env.SITE_URL ||
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  "https://haccollection.com"
+).replace(/\/$/, "");
+const API = (process.env.API_URL || "https://haccollection.com").replace(
+  /\/$/,
+  "",
+);
 process.env.NEXT_PUBLIC_SITE_URL = SITE;
 process.env.NEXT_PUBLIC_API_URL = API;
 for (const k of ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"]) {
-  if (!process.env[k]) throw new Error(`Missing ${k} (put it in .env or the environment)`);
+  if (!process.env[k])
+    throw new Error(`Missing ${k} (put it in .env or the environment)`);
 }
 
 const shim = (f) => path.join(root, "site", "shims", f);
@@ -32,7 +40,8 @@ const ALIASES = {
 
 function resolveSource(base) {
   for (const ext of ["", ".ts", ".tsx", ".json", "/index.ts", "/index.tsx"]) {
-    if (fs.existsSync(base + ext) && fs.statSync(base + ext).isFile()) return base + ext;
+    if (fs.existsSync(base + ext) && fs.statSync(base + ext).isFile())
+      return base + ext;
   }
   throw new Error(`Cannot resolve ${base}`);
 }
@@ -42,7 +51,9 @@ const aliases = {
   setup(b) {
     b.onResolve({ filter: /^(next\/[a-z]+|@\/lib\/lang)$/ }, (a) => {
       if (ALIASES[a.path]) return { path: ALIASES[a.path] };
-      return { errors: [{ text: `${a.path} has no static-site shim (site/shims)` }] };
+      return {
+        errors: [{ text: `${a.path} has no static-site shim (site/shims)` }],
+      };
     });
     b.onResolve({ filter: /^react$/ }, (a) =>
       a.importer.replace(/\\/g, "/").endsWith("lib/serverArtifacts.ts")
@@ -50,11 +61,19 @@ const aliases = {
         : undefined,
     );
     // tsconfig "@/*" paths, resolved here so Node's external packages stay external
-    b.onResolve({ filter: /^@\// }, (a) => ({ path: resolveSource(path.join(root, a.path.slice(2))) }));
+    b.onResolve({ filter: /^@\// }, (a) => ({
+      path: resolveSource(path.join(root, a.path.slice(2))),
+    }));
   },
 };
 
-const common = { bundle: true, jsx: "automatic", plugins: [aliases], logLevel: "warning", loader: { ".css": "empty" } };
+const common = {
+  bundle: true,
+  jsx: "automatic",
+  plugins: [aliases],
+  logLevel: "warning",
+  loader: { ".css": "empty" },
+};
 
 fs.rmSync(OUT, { recursive: true, force: true });
 const assetsDir = path.join(OUT, "assets");
@@ -78,11 +97,15 @@ const client = await esbuild.build({
     "process.env.NEXT_PUBLIC_SITE_URL": JSON.stringify(SITE),
     "process.env.NEXT_PUBLIC_API_URL": JSON.stringify(API),
     "process.env.SUPABASE_URL": JSON.stringify(process.env.SUPABASE_URL),
-    "process.env.SUPABASE_PUBLISHABLE_KEY": JSON.stringify(process.env.SUPABASE_PUBLISHABLE_KEY),
+    "process.env.SUPABASE_PUBLISHABLE_KEY": JSON.stringify(
+      process.env.SUPABASE_PUBLISHABLE_KEY,
+    ),
   },
   banner: { js: "var process=globalThis.process||{env:{}};" },
 });
-const entry = Object.entries(client.metafile.outputs).find(([, o]) => o.entryPoint === "site/client.tsx")[0];
+const entry = Object.entries(client.metafile.outputs).find(
+  ([, o]) => o.entryPoint === "site/client.tsx",
+)[0];
 const js = `/assets/${path.basename(entry)}`;
 
 const cssIn = path.join(root, "app", "globals.css");

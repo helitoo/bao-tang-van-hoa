@@ -34,7 +34,10 @@ import type { ViewName } from "./views";
 import Home from "./views/home";
 import ArtifactPage from "./views/artifact";
 import Collections from "./views/collections";
-import Collection, { COLLECTION_PAGE_SIZE, collectionPath } from "./views/collection";
+import Collection, {
+  COLLECTION_PAGE_SIZE,
+  collectionPath,
+} from "./views/collection";
 import MapPage from "./views/map";
 import SearchPage from "./views/search";
 import SavedPage from "./views/saved";
@@ -46,14 +49,14 @@ import SupportingPage from "./views/supporting";
 import NotFound from "./views/notFound";
 
 const OUT = path.resolve(process.env.SITE_OUT || "site-out");
-const API = process.env.NEXT_PUBLIC_API_URL || "https://btvh.vercel.app";
+const API = process.env.NEXT_PUBLIC_API_URL || "https://haccollection.com";
 // Cloudflare Pages Free: 20,000 files, 25 MiB per file
 const FILE_WARN = 18_000;
 const FILE_MAX = 19_500;
 const SIZE_MAX = 25 * 1024 * 1024;
 const SITEMAP_CHUNK = 10_000;
 // Test deployments (e.g. *.pages.dev before the domain is set up): keep them out
-// of search engines, they would duplicate btvh.vercel.app
+// of search engines, they would duplicate haccollection.com
 const NOINDEX = Boolean(process.env.SITE_NOINDEX);
 
 // Each view takes its own props; page() passes the matching ones
@@ -87,7 +90,11 @@ type Meta = {
 
 // ------------------------------------------------------------------ html
 const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 const json = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 
 const OG_IMAGE = `${SITE}/bgs/og-vi.png`;
@@ -140,7 +147,9 @@ function headTags(m: Meta): string {
     tag(
       "robots",
       "name",
-      m.noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1",
+      m.noindex
+        ? "noindex, follow"
+        : "index, follow, max-image-preview:large, max-snippet:-1",
     ),
     tag("google-site-verification", "name", "googleebf997dcf426483e"),
     m.canonical === false ? "" : `<link rel="canonical" href="${esc(url)}">`,
@@ -160,7 +169,12 @@ function headTags(m: Meta): string {
     .join("");
 }
 
-function page(view: ViewName, props: object, meta: Meta, assets: Assets): string {
+function page(
+  view: ViewName,
+  props: object,
+  meta: Meta,
+  assets: Assets,
+): string {
   __setServerPath(meta.path || "/");
   const View = VIEWS[view];
   const body = renderToString(
@@ -180,7 +194,9 @@ function page(view: ViewName, props: object, meta: Meta, assets: Assets): string
     '<style>:root{--font-montserrat:"Montserrat"}</style>' +
     `<link rel="stylesheet" href="${assets.css}">` +
     `<link rel="modulepreload" href="${assets.js}">` +
-    SITE_LD.map((d) => `<script type="application/ld+json">${json(d)}</script>`).join("") +
+    SITE_LD.map(
+      (d) => `<script type="application/ld+json">${json(d)}</script>`,
+    ).join("") +
     "</head><body>" +
     `<div id="root">${body}</div>` +
     `<script id="__page" type="application/json">${json({ view, props })}</script>` +
@@ -227,7 +243,10 @@ const PAGE_META: Record<string, Omit<Meta, "path">> = {
     description:
       "Thư viện tư liệu số, cổ thư, điển tịch, hệ thống bảo tàng và cộng đồng nghiên cứu cổ phong di sản văn hóa Việt Nam.",
   },
-  "/supporting": { title: dict.contribute_title, description: dict.contribute_meta_desc },
+  "/supporting": {
+    title: dict.contribute_title,
+    description: dict.contribute_meta_desc,
+  },
   "/download": {
     title: dict.nav_download,
     description:
@@ -239,7 +258,8 @@ const pageMeta = (p: string): Meta => ({ ...PAGE_META[p], path: p });
 function artifactMeta(a: Artifact): Meta {
   return {
     title: `${a.name} (${a.artifact_date || "Cổ vật di sản"})`,
-    description: a.short_description || a.description?.slice(0, 160) || dict.footer_desc,
+    description:
+      a.short_description || a.description?.slice(0, 160) || dict.footer_desc,
     path: `/artifact/${a.id}`,
     image: getSourceImgUrl(a.main_image, 1200),
     type: "article",
@@ -257,7 +277,11 @@ function artifactMeta(a: Artifact): Meta {
   };
 }
 
-function collectionMetaOf(c: CollectionWithArtifacts, total: number, page: number): Meta {
+function collectionMetaOf(
+  c: CollectionWithArtifacts,
+  total: number,
+  page: number,
+): Meta {
   return {
     title: `${c.name}${page > 1 ? ` (trang ${page})` : ""} | ${dict.nav_collection}`,
     description:
@@ -288,10 +312,14 @@ async function main() {
   const synthetic = Number(args[args.indexOf("--synthetic") + 1]) || 0;
   const verify = args.includes("--verify-related");
   const t0 = Date.now();
-  const lap = (label: string) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s  ${label}`);
+  const lap = (label: string) =>
+    console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s  ${label}`);
 
   const assets = JSON.parse(process.env.SITE_ASSETS || "null") as Assets | null;
-  if (!assets) throw new Error("Run through site/run.mjs (it builds the JS and CSS first)");
+  if (!assets)
+    throw new Error(
+      "Run through site/run.mjs (it builds the JS and CSS first)",
+    );
 
   // fetch* return [] instead of failing: never publish an empty site
   const [realArtifacts, rawCollections, stats] = await Promise.all([
@@ -300,15 +328,23 @@ async function main() {
     getHomeStatsServer(),
   ]);
   if (realArtifacts.length === 0 || stats.total === 0) {
-    throw new Error("Supabase returned no artifacts (unreachable or paused?): nothing written");
+    throw new Error(
+      "Supabase returned no artifacts (unreachable or paused?): nothing written",
+    );
   }
-  const artifacts = synthetic ? synthesize(realArtifacts, synthetic) : realArtifacts;
+  const artifacts = synthetic
+    ? synthesize(realArtifacts, synthetic)
+    : realArtifacts;
   const collections = buildCollectionsWithArtifacts(rawCollections, artifacts);
   lap(`data: ${artifacts.length} artifacts, ${collections.length} collections`);
 
-  const related = relatedForAll(artifacts, new Map(rawCollections.map((c) => [c.id, c.name])));
+  const related = relatedForAll(
+    artifacts,
+    new Map(rawCollections.map((c) => [c.id, c.name])),
+  );
   lap("related artifacts");
-  if (verify && synthetic) throw new Error("--verify-related checks the real data: drop --synthetic");
+  if (verify && synthetic)
+    throw new Error("--verify-related checks the real data: drop --synthetic");
   if (verify) {
     // relatedForAll must give exactly what the artifact pages showed so far
     for (const a of realArtifacts) {
@@ -331,7 +367,8 @@ async function main() {
 
   // Pages
   const latest = artifacts.reduce<Artifact | undefined>(
-    (best, a) => (!best || (a.created_at || "") > (best.created_at || "") ? a : best),
+    (best, a) =>
+      !best || (a.created_at || "") > (best.created_at || "") ? a : best,
     undefined,
   );
   const collectionSummaries = collections.map(toCollectionSummary);
@@ -367,7 +404,11 @@ async function main() {
     ["badge", "/badge"],
     ["references", "/references"],
     ["supporting", "/supporting"],
-    ["download", "/download", { latestPublicDate: latest?.public_date, totalArtifacts: stats.total }],
+    [
+      "download",
+      "/download",
+      { latestPublicDate: latest?.public_date, totalArtifacts: stats.total },
+    ],
   ];
   for (const [view, p, props] of single) {
     write(`${p.slice(1)}.html`, page(view, props || {}, pageMeta(p), assets));
@@ -377,7 +418,13 @@ async function main() {
     page(
       "notFound",
       {},
-      { title: "404", description: dict.footer_desc, path: "/404", noindex: true, canonical: false },
+      {
+        title: "404",
+        description: dict.footer_desc,
+        path: "/404",
+        noindex: true,
+        canonical: false,
+      },
       assets,
     ),
   );
@@ -388,17 +435,27 @@ async function main() {
       const start = (p - 1) * COLLECTION_PAGE_SIZE;
       const col = {
         ...c,
-        artifacts: c.artifacts.slice(start, start + COLLECTION_PAGE_SIZE).map(toArtifactSummary),
+        artifacts: c.artifacts
+          .slice(start, start + COLLECTION_PAGE_SIZE)
+          .map(toArtifactSummary),
       };
       const props = { collection: col, total, page: p, pages };
-      write(`${collectionPath(c.id, p).slice(1)}.html`, page("collection", props, collectionMetaOf(col, total, p), assets));
+      write(
+        `${collectionPath(c.id, p).slice(1)}.html`,
+        page("collection", props, collectionMetaOf(col, total, p), assets),
+      );
     }
   }
   lap("home, collections, single pages");
   for (const a of artifacts) {
     write(
       `artifact/${a.id}.html`,
-      page("artifact", { artifact: a, related: related.get(a.id) }, artifactMeta(a), assets),
+      page(
+        "artifact",
+        { artifact: a, related: related.get(a.id) },
+        artifactMeta(a),
+        assets,
+      ),
     );
   }
   lap(`${artifacts.length} artifact pages`);
@@ -421,16 +478,23 @@ async function main() {
   ].map((p) => ({ loc: `${SITE}${p}` }));
   for (const c of collections) {
     const pages = Math.ceil(c.artifacts.length / COLLECTION_PAGE_SIZE);
-    for (let p = 1; p <= pages; p++) urls.push({ loc: `${SITE}${collectionPath(c.id, p)}` });
+    for (let p = 1; p <= pages; p++)
+      urls.push({ loc: `${SITE}${collectionPath(c.id, p)}` });
   }
   for (const a of artifacts) {
-    urls.push({ loc: `${SITE}/artifact/${a.id}`, lastmod: a.created_at?.slice(0, 10) });
+    urls.push({
+      loc: `${SITE}/artifact/${a.id}`,
+      lastmod: a.created_at?.slice(0, 10),
+    });
   }
   const chunks = Math.ceil(urls.length / SITEMAP_CHUNK);
   for (let i = 0; i < chunks; i++) {
     const entries = urls
       .slice(i * SITEMAP_CHUNK, (i + 1) * SITEMAP_CHUNK)
-      .map((u) => `<url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`)
+      .map(
+        (u) =>
+          `<url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`,
+      )
       .join("\n");
     write(
       `sitemap-${i}.xml`,
@@ -479,9 +543,14 @@ async function main() {
   );
 
   // Static files of the Next app (images, verification file), not the admin ones
-  for (const entry of fs.readdirSync("public", { recursive: true, withFileTypes: true })) {
+  for (const entry of fs.readdirSync("public", {
+    recursive: true,
+    withFileTypes: true,
+  })) {
     if (!entry.isFile()) continue;
-    const rel = path.relative("public", path.join(entry.parentPath, entry.name)).replace(/\\/g, "/");
+    const rel = path
+      .relative("public", path.join(entry.parentPath, entry.name))
+      .replace(/\\/g, "/");
     if (rel.startsWith("admin/")) continue;
     write(rel, fs.readFileSync(path.join("public", rel)));
   }
@@ -496,9 +565,16 @@ async function main() {
     `${total} files (${assetFiles.length} in assets/), ${(bytes / 1e6).toFixed(1)} MB, biggest ${biggest.file} ${(biggest.size / 1e6).toFixed(2)} MB`,
   );
   const tooBig = files.filter((f) => f.size > SIZE_MAX);
-  if (tooBig.length) throw new Error(`Over 25 MiB: ${tooBig.map((f) => f.file).join(", ")}`);
-  if (total > FILE_MAX) throw new Error(`${total} files: over ${FILE_MAX} (Cloudflare Pages Free allows 20,000)`);
-  if (total > FILE_WARN) console.warn(`WARNING: ${total} files, close to the 20,000 limit of Cloudflare Pages Free`);
+  if (tooBig.length)
+    throw new Error(`Over 25 MiB: ${tooBig.map((f) => f.file).join(", ")}`);
+  if (total > FILE_MAX)
+    throw new Error(
+      `${total} files: over ${FILE_MAX} (Cloudflare Pages Free allows 20,000)`,
+    );
+  if (total > FILE_WARN)
+    console.warn(
+      `WARNING: ${total} files, close to the 20,000 limit of Cloudflare Pages Free`,
+    );
 }
 
 main().catch((err) => {

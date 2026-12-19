@@ -27,12 +27,12 @@ Supabase ──(RPC search_artifacts, artifact_cards, random_artifact_id)──>
 
 **2. Caching layers on Vercel**
 
-| Layer                                 | Scope                       | Lifetime               | Purpose                                                                                                                                                         |
-| ------------------------------------- | --------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js Data Cache (`unstable_cache`) | All requests, all instances | 1 week, or per publish | One entry per 400-row page (an entry is limited to 2 MB), tags `artifacts` / `collections`. Supabase is queried about once a week, plus once per publish.       |
-| React `cache()`                       | One request                 | One request            | Calls within one request share a single fetch.                                                                                                                  |
+| Layer                                 | Scope                       | Lifetime               | Purpose                                                                                                                                                               |
+| ------------------------------------- | --------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js Data Cache (`unstable_cache`) | All requests, all instances | 1 week, or per publish | One entry per 400-row page (an entry is limited to 2 MB), tags `artifacts` / `collections`. Supabase is queried about once a week, plus once per publish.             |
+| React `cache()`                       | One request                 | One request            | Calls within one request share a single fetch.                                                                                                                        |
 | Stable array + search index           | Server instance memory      | Until the data changes | `fetchArtifactsServer` returns the same array while the content fingerprint is unchanged, so the search index is built only once (first search ~180 ms, then ~20 ms). |
-| Last-known-good copy                  | Server instance memory      | Until the next success | Served if Supabase is unreachable.                                                                                                                              |
+| Last-known-good copy                  | Server instance memory      | Until the next success | Served if Supabase is unreachable.                                                                                                                                    |
 
 **3. Publishing an edit**
 
@@ -94,7 +94,7 @@ The "similar artifacts" block on the artifact page uses a separate, simpler rank
 
 ### MCP server (bring your own AI)
 
-The site calls no LLM. Instead, `/api/mcp` is a public, read-only [MCP](https://modelcontextprotocol.io) server: visitors add `https://btvh.vercel.app/api/mcp` as a connector in their own agent (Claude, ChatGPT, Cursor, Claude Code...), and that agent searches and reads the archive with these tools (`lib/mcp/tools.ts`):
+The site calls no LLM. Instead, `/api/mcp` is a public, read-only [MCP](https://modelcontextprotocol.io) server: visitors add `https://haccollection.com/api/mcp` as a connector in their own agent (Claude, ChatGPT, Cursor, Claude Code...), and that agent searches and reads the archive with these tools (`lib/mcp/tools.ts`):
 
 - `open_url`: the data behind any link of the site (artifact, collection, collection list, `/search?...` with its filters, map, home). Visitors can simply paste a link into the chat.
 - `search_artifacts` (query, OR `keywords`, AND `categories`, colors, paging), `get_artifact` (full record + collections + similar), `list_collections`, `get_collection`, `list_categories` (ids, counts, preset colors), `get_map_artifacts` (optional bounding box), `get_site_stats`.

@@ -10,7 +10,12 @@ import { locales, type Locale } from "@/lib/lang";
 import { CATEGORY_GROUPS, getCategoryNames } from "@/lib/consts/categories";
 import { PRESET_COLORS } from "@/lib/consts/colors";
 import { filterSetUrl, type FilterSet } from "@/lib/searchFilters";
-import { cleanCats, cleanColors, cleanKeywords, cleanText } from "@/lib/filterValidation";
+import {
+  cleanCats,
+  cleanColors,
+  cleanKeywords,
+  cleanText,
+} from "@/lib/filterValidation";
 import { parseExplicitCoords } from "@/lib/geoCoords";
 import {
   getArtifactByIdServer,
@@ -24,7 +29,8 @@ import {
 import { idFromInput, parseSiteUrl } from "./parseSiteUrl";
 
 export const SITE_NAME = "Hàm Anh Các (含英閣)";
-export const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL || "https://btvh.vercel.app";
+export const siteUrl = () =>
+  process.env.NEXT_PUBLIC_SITE_URL || "https://haccollection.com";
 
 /** Raised for bad input or a missing item: returned to the agent as a tool error. */
 export class ToolError extends Error {}
@@ -46,13 +52,22 @@ const MAX_LIMIT = 50;
 function localeArg(v: unknown, link?: unknown): Locale {
   if (typeof v === "string" && locales.includes(v)) return v as Locale;
   // No locale given: keep the language of a pasted link
-  if (typeof link === "string" && link.includes("/")) return parseSiteUrl(link)?.locale ?? "vi";
+  if (typeof link === "string" && link.includes("/"))
+    return parseSiteUrl(link)?.locale ?? "vi";
   return "vi";
 }
 
-function intArg(v: unknown, fallback: number, min: number, max: number): number {
-  const n = typeof v === "number" ? v : typeof v === "string" ? parseInt(v, 10) : NaN;
-  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : fallback;
+function intArg(
+  v: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  const n =
+    typeof v === "number" ? v : typeof v === "string" ? parseInt(v, 10) : NaN;
+  return Number.isFinite(n)
+    ? Math.min(max, Math.max(min, Math.trunc(n)))
+    : fallback;
 }
 
 function stringArg(v: unknown, name: string, max = 300): string {
@@ -61,10 +76,13 @@ function stringArg(v: unknown, name: string, max = 300): string {
   return s;
 }
 
-const truncate = (s: string, max: number) => (s.length > max ? `${s.slice(0, max).trimEnd()}…` : s);
+const truncate = (s: string, max: number) =>
+  s.length > max ? `${s.slice(0, max).trimEnd()}…` : s;
 
-const artifactUrl = (locale: Locale, id: string) => `${siteUrl()}/${locale}/artifact/${id}`;
-const collectionUrl = (locale: Locale, id: string) => `${siteUrl()}/${locale}/collection/${id}`;
+const artifactUrl = (locale: Locale, id: string) =>
+  `${siteUrl()}/${locale}/artifact/${id}`;
+const collectionUrl = (locale: Locale, id: string) =>
+  `${siteUrl()}/${locale}/collection/${id}`;
 
 function summaryOut(a: ArtifactSummary, locale: Locale) {
   return {
@@ -79,7 +97,9 @@ function summaryOut(a: ArtifactSummary, locale: Locale) {
 }
 
 function httpLinks(list: string[] | undefined): string[] {
-  return (list || []).filter((s) => s.startsWith("http://") || s.startsWith("https://"));
+  return (list || []).filter(
+    (s) => s.startsWith("http://") || s.startsWith("https://"),
+  );
 }
 
 function artifactOut(a: Artifact, locale: Locale) {
@@ -115,7 +135,11 @@ const LOCALE_PROP = {
 };
 
 // -------------------------------------------------------------- the tools
-async function searchArtifacts(args: Args, pageOverride?: number, filtersOverride?: FilterSet) {
+async function searchArtifacts(
+  args: Args,
+  pageOverride?: number,
+  filtersOverride?: FilterSet,
+) {
   const locale = localeArg(args.locale);
   const cats = cleanCats(args.categories);
   const colors = cleanColors(args.colors);
@@ -123,9 +147,13 @@ async function searchArtifacts(args: Args, pageOverride?: number, filtersOverrid
     query: cleanText(args.query, 200),
     keywords: cleanKeywords(args.keywords),
     cats,
-    excludeCats: cleanCats(args.exclude_categories).filter((id) => !cats.includes(id)),
+    excludeCats: cleanCats(args.exclude_categories).filter(
+      (id) => !cats.includes(id),
+    ),
     colors,
-    excludeColors: cleanColors(args.exclude_colors).filter((c) => !colors.includes(c)),
+    excludeColors: cleanColors(args.exclude_colors).filter(
+      (c) => !colors.includes(c),
+    ),
   };
   const limit = intArg(args.limit, 20, 1, MAX_LIMIT);
   const page = pageOverride ?? intArg(args.page, 1, 1, 10_000);
@@ -137,10 +165,16 @@ async function searchArtifacts(args: Args, pageOverride?: number, filtersOverrid
     applied_filters: {
       query: filters.query || undefined,
       keywords: filters.keywords.length ? filters.keywords : undefined,
-      categories: filters.cats.length ? getCategoryNames(filters.cats, locale) : undefined,
-      exclude_categories: filters.excludeCats.length ? getCategoryNames(filters.excludeCats, locale) : undefined,
+      categories: filters.cats.length
+        ? getCategoryNames(filters.cats, locale)
+        : undefined,
+      exclude_categories: filters.excludeCats.length
+        ? getCategoryNames(filters.excludeCats, locale)
+        : undefined,
       colors: filters.colors.length ? filters.colors : undefined,
-      exclude_colors: filters.excludeColors.length ? filters.excludeColors : undefined,
+      exclude_colors: filters.excludeColors.length
+        ? filters.excludeColors
+        : undefined,
     },
     search_url: `${siteUrl()}${filterSetUrl(locale, filters)}`,
     items: result.items.map((a) => summaryOut(a, locale)),
@@ -155,18 +189,28 @@ async function searchArtifacts(args: Args, pageOverride?: number, filtersOverrid
 
 async function getArtifact(args: Args) {
   const locale = localeArg(args.locale, args.id_or_url);
-  const id = idFromInput(stringArg(args.id_or_url, "id_or_url", 500), "artifact");
+  const id = idFromInput(
+    stringArg(args.id_or_url, "id_or_url", 500),
+    "artifact",
+  );
   const a = id ? await getArtifactByIdServer(id) : undefined;
-  if (!a) throw new ToolError(`No public artifact with id "${id || args.id_or_url}". Use search_artifacts to find ids.`);
+  if (!a)
+    throw new ToolError(
+      `No public artifact with id "${id || args.id_or_url}". Use search_artifacts to find ids.`,
+    );
   const out: Record<string, unknown> = artifactOut(a, locale);
   if (args.include_related !== false) {
     const rel = await getRelatedArtifactsServer(a);
-    out.collections = Object.entries(rel.collectionNames).map(([cid, name]) => ({
-      id: cid,
-      name,
-      url: collectionUrl(locale, cid),
-    }));
-    out.same_collection = rel.sameCollection.slice(0, 6).map((x) => summaryOut(x, locale));
+    out.collections = Object.entries(rel.collectionNames).map(
+      ([cid, name]) => ({
+        id: cid,
+        name,
+        url: collectionUrl(locale, cid),
+      }),
+    );
+    out.same_collection = rel.sameCollection
+      .slice(0, 6)
+      .map((x) => summaryOut(x, locale));
     out.similar = rel.similar.slice(0, 6).map((x) => summaryOut(x, locale));
   }
   return out;
@@ -189,9 +233,15 @@ async function listCollections(args: Args) {
 
 async function getCollection(args: Args) {
   const locale = localeArg(args.locale, args.id_or_url);
-  const id = idFromInput(stringArg(args.id_or_url, "id_or_url", 500), "collection");
+  const id = idFromInput(
+    stringArg(args.id_or_url, "id_or_url", 500),
+    "collection",
+  );
   const col = id ? await getCollectionByIdServer(id) : undefined;
-  if (!col) throw new ToolError(`No collection with id "${id || args.id_or_url}". Use list_collections to find ids.`);
+  if (!col)
+    throw new ToolError(
+      `No collection with id "${id || args.id_or_url}". Use list_collections to find ids.`,
+    );
   const limit = intArg(args.limit, 20, 1, MAX_LIMIT);
   const totalPages = Math.max(1, Math.ceil(col.artifacts.length / limit));
   const page = Math.min(intArg(args.page, 1, 1, 10_000), totalPages);
@@ -203,7 +253,9 @@ async function getCollection(args: Args) {
     artifact_count: col.artifacts.length,
     page,
     total_pages: totalPages,
-    items: col.artifacts.slice((page - 1) * limit, page * limit).map((a) => summaryOut(a, locale)),
+    items: col.artifacts
+      .slice((page - 1) * limit, page * limit)
+      .map((a) => summaryOut(a, locale)),
   };
 }
 
@@ -221,15 +273,23 @@ async function listCategories(args: Args) {
         artifact_count: stats.categoryCounts[o.id] ?? 0,
       })),
     })),
-    preset_colors: PRESET_COLORS.map((c) => ({ hex: c.hex, name: c.name[locale] || c.name.en || c.name.vi })),
+    preset_colors: PRESET_COLORS.map((c) => ({
+      hex: c.hex,
+      name: c.name[locale] || c.name.en || c.name.vi,
+    })),
   };
 }
 
 async function getMapArtifacts(args: Args) {
   const locale = localeArg(args.locale);
-  const b = (args.bbox && typeof args.bbox === "object" ? args.bbox : null) as Record<string, unknown> | null;
-  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-  const [s, w, n, e] = b ? [num(b.south), num(b.west), num(b.north), num(b.east)] : [];
+  const b = (
+    args.bbox && typeof args.bbox === "object" ? args.bbox : null
+  ) as Record<string, unknown> | null;
+  const num = (v: unknown) =>
+    typeof v === "number" && Number.isFinite(v) ? v : undefined;
+  const [s, w, n, e] = b
+    ? [num(b.south), num(b.west), num(b.north), num(b.east)]
+    : [];
   const all = await getMapArtifactsServer();
   const inBox = all.filter(
     ({ coords: [lat, lng] }) =>
@@ -257,12 +317,19 @@ async function getMapArtifacts(args: Args) {
 
 async function getSiteStats(args: Args) {
   const locale = localeArg(args.locale);
-  const [stats, cols] = await Promise.all([getHomeStatsServer(), getCollectionSummariesServer()]);
+  const [stats, cols] = await Promise.all([
+    getHomeStatsServer(),
+    getCollectionSummariesServer(),
+  ]);
   const top = Object.entries(stats.categoryCounts)
     .map(([id, count]) => ({ id: Number(id), count }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 15)
-    .map(({ id, count }) => ({ id, name: getCategoryNames([id], locale), artifact_count: count }));
+    .map(({ id, count }) => ({
+      id,
+      name: getCategoryNames([id], locale),
+      artifact_count: count,
+    }));
   return {
     site: SITE_NAME,
     url: `${siteUrl()}/${locale}`,
@@ -275,17 +342,30 @@ async function getSiteStats(args: Args) {
 async function openUrl(args: Args) {
   const raw = stringArg(args.url, "url", 2000);
   const t = parseSiteUrl(raw);
-  if (!t) throw new ToolError("Not a valid link. Give a link of this site, e.g. " + `${siteUrl()}/vi/artifact/1`);
+  if (!t)
+    throw new ToolError(
+      "Not a valid link. Give a link of this site, e.g. " +
+        `${siteUrl()}/vi/artifact/1`,
+    );
   const base = { locale: t.locale };
   switch (t.kind) {
     case "artifact":
-      return { page_type: "artifact", ...(await getArtifact({ ...base, id_or_url: t.id })) };
+      return {
+        page_type: "artifact",
+        ...(await getArtifact({ ...base, id_or_url: t.id })),
+      };
     case "collection":
-      return { page_type: "collection", ...(await getCollection({ ...base, id_or_url: t.id })) };
+      return {
+        page_type: "collection",
+        ...(await getCollection({ ...base, id_or_url: t.id })),
+      };
     case "collections":
       return { page_type: "collection_list", ...(await listCollections(base)) };
     case "search":
-      return { page_type: "search", ...(await searchArtifacts({ ...base, limit: 20 }, t.page, t.filters)) };
+      return {
+        page_type: "search",
+        ...(await searchArtifacts({ ...base, limit: 20 }, t.page, t.filters)),
+      };
     case "map":
       return { page_type: "map", ...(await getMapArtifacts(base)) };
     case "home":
@@ -307,11 +387,12 @@ export const TOOLS: ToolDef[] = [
   {
     name: "open_url",
     title: "Open a page of the site",
-    description:
-      `Return the data behind a link of ${SITE_NAME} (${siteUrl()}) that the user pasted: an artifact page, a collection, the collection list, a search page with its filters, the map or the home page. Use this first whenever the user gives a link of this site.`,
+    description: `Return the data behind a link of ${SITE_NAME} (${siteUrl()}) that the user pasted: an artifact page, a collection, the collection list, a search page with its filters, the map or the home page. Use this first whenever the user gives a link of this site.`,
     inputSchema: {
       type: "object",
-      properties: { url: { type: "string", description: "A link of this site" } },
+      properties: {
+        url: { type: "string", description: "A link of this site" },
+      },
       required: ["url"],
     },
     run: openUrl,
@@ -330,11 +411,27 @@ Returns summaries with a page url for each artifact; call get_artifact for the f
       type: "object",
       properties: {
         query: { type: "string", maxLength: 200 },
-        keywords: { type: "array", items: { type: "string", maxLength: 40 }, maxItems: 8 },
+        keywords: {
+          type: "array",
+          items: { type: "string", maxLength: 40 },
+          maxItems: 8,
+        },
         categories: { type: "array", items: { type: "integer" }, maxItems: 4 },
-        exclude_categories: { type: "array", items: { type: "integer" }, maxItems: 4 },
-        colors: { type: "array", items: { type: "string", pattern: "^#[0-9a-fA-F]{6}$" }, maxItems: 3 },
-        exclude_colors: { type: "array", items: { type: "string", pattern: "^#[0-9a-fA-F]{6}$" }, maxItems: 3 },
+        exclude_categories: {
+          type: "array",
+          items: { type: "integer" },
+          maxItems: 4,
+        },
+        colors: {
+          type: "array",
+          items: { type: "string", pattern: "^#[0-9a-fA-F]{6}$" },
+          maxItems: 3,
+        },
+        exclude_colors: {
+          type: "array",
+          items: { type: "string", pattern: "^#[0-9a-fA-F]{6}$" },
+          maxItems: 3,
+        },
         page: { type: "integer", minimum: 1, default: 1 },
         limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: 20 },
         locale: LOCALE_PROP,
@@ -351,7 +448,11 @@ Returns summaries with a page url for each artifact; call get_artifact for the f
       type: "object",
       properties: {
         id_or_url: idOrUrl("Artifact"),
-        include_related: { type: "boolean", default: true, description: "Add its collections and similar artifacts" },
+        include_related: {
+          type: "boolean",
+          default: true,
+          description: "Add its collections and similar artifacts",
+        },
         locale: LOCALE_PROP,
       },
       required: ["id_or_url"],
@@ -361,7 +462,8 @@ Returns summaries with a page url for each artifact; call get_artifact for the f
   {
     name: "list_collections",
     title: "List collections",
-    description: "Every themed collection of the archive, with its artifact count and link.",
+    description:
+      "Every themed collection of the archive, with its artifact count and link.",
     inputSchema: { type: "object", properties: { locale: LOCALE_PROP } },
     run: listCollections,
   },
@@ -392,7 +494,8 @@ Returns summaries with a page url for each artifact; call get_artifact for the f
   {
     name: "get_map_artifacts",
     title: "Artifacts on the map",
-    description: "Architecture and heritage sites that have coordinates, optionally inside a bounding box.",
+    description:
+      "Architecture and heritage sites that have coordinates, optionally inside a bounding box.",
     inputSchema: {
       type: "object",
       properties: {
@@ -414,7 +517,8 @@ Returns summaries with a page url for each artifact; call get_artifact for the f
   {
     name: "get_site_stats",
     title: "Archive overview",
-    description: "How many artifacts and collections the archive holds, and its largest categories.",
+    description:
+      "How many artifacts and collections the archive holds, and its largest categories.",
     inputSchema: { type: "object", properties: { locale: LOCALE_PROP } },
     run: getSiteStats,
   },

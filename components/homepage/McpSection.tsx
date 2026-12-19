@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://btvh.vercel.app";
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://haccollection.com";
 // The static site (site/) is not on Vercel: its MCP server lives at NEXT_PUBLIC_API_URL
 const MCP_URL = `${process.env.NEXT_PUBLIC_API_URL || SITE_URL}/api/mcp`;
 const CLI_COMMAND = `claude mcp add --transport http ham-anh-cac ${MCP_URL}`;
@@ -22,7 +23,15 @@ const MCP_TOOLS = [
   "get_site_stats",
 ];
 
-function CopyButton({ text, dict, className = "" }: { text: string; dict: Dict; className?: string }) {
+function CopyButton({
+  text,
+  dict,
+  className = "",
+}: {
+  text: string;
+  dict: Dict;
+  className?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -38,7 +47,9 @@ function CopyButton({ text, dict, className = "" }: { text: string; dict: Dict; 
       type="button"
       onClick={copy}
       className={`shrink-0 px-4 py-2 rounded-sm text-xs font-extrabold uppercase tracking-widest transition-colors ${
-        copied ? "bg-emerald-700 text-white" : "bg-viet-red text-white hover:opacity-90"
+        copied
+          ? "bg-emerald-700 text-white"
+          : "bg-viet-red text-white hover:opacity-90"
       } ${className}`}
       aria-live="polite"
     >
@@ -51,12 +62,21 @@ export default function McpSection({ dict }: { dict: Dict }) {
   const clients = [
     { title: dict.mcp_claude_title || "Claude", step: dict.mcp_claude_step },
     { title: dict.mcp_chatgpt_title || "ChatGPT", step: dict.mcp_chatgpt_step },
-    { title: dict.mcp_dev_title || "Claude Code / Cursor", step: dict.mcp_dev_step, command: CLI_COMMAND },
+    {
+      title: dict.mcp_dev_title || "Claude Code / Cursor",
+      step: dict.mcp_dev_step,
+      command: CLI_COMMAND,
+    },
   ];
-  const examples = [dict.mcp_example_1, dict.mcp_example_2, dict.mcp_example_3].filter((x): x is string => Boolean(x));
-  const tools = MCP_TOOLS.map((name) => ({ name, desc: dict[`mcp_tool_${name}`] })).filter(
-    (t): t is { name: string; desc: string } => Boolean(t.desc),
-  );
+  const examples = [
+    dict.mcp_example_1,
+    dict.mcp_example_2,
+    dict.mcp_example_3,
+  ].filter((x): x is string => Boolean(x));
+  const tools = MCP_TOOLS.map((name) => ({
+    name,
+    desc: dict[`mcp_tool_${name}`],
+  })).filter((t): t is { name: string; desc: string } => Boolean(t.desc));
 
   return (
     <section className="max-w-7xl mx-auto px-4">
@@ -70,7 +90,9 @@ export default function McpSection({ dict }: { dict: Dict }) {
         <h3 className="text-3xl font-extrabold text-stone-900 dark:text-stone-100 uppercase tracking-tight">
           {dict.mcp_title || "Hỏi AI của bạn về Hàm Anh Các"}
         </h3>
-        <p className="mt-2 text-stone-600 dark:text-stone-400 max-w-3xl">{dict.mcp_desc}</p>
+        <p className="mt-2 text-stone-600 dark:text-stone-400 max-w-3xl">
+          {dict.mcp_desc}
+        </p>
       </motion.div>
 
       <motion.div
@@ -104,15 +126,23 @@ export default function McpSection({ dict }: { dict: Dict }) {
                 <span className="w-6 h-6 shrink-0 rounded-full bg-viet-red text-white text-xs font-extrabold flex items-center justify-center">
                   {i + 1}
                 </span>
-                <h4 className="font-extrabold text-stone-900 dark:text-stone-100">{c.title}</h4>
+                <h4 className="font-extrabold text-stone-900 dark:text-stone-100">
+                  {c.title}
+                </h4>
               </div>
-              <p className="text-sm text-stone-600 dark:text-stone-400">{c.step}</p>
+              <p className="text-sm text-stone-600 dark:text-stone-400">
+                {c.step}
+              </p>
               {c.command && (
                 <div className="mt-auto flex flex-col gap-2">
                   <code className="font-mono text-xs break-all bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 px-2 py-1.5 rounded-sm select-all">
                     {c.command}
                   </code>
-                  <CopyButton text={c.command} dict={dict} className="self-start" />
+                  <CopyButton
+                    text={c.command}
+                    dict={dict}
+                    className="self-start"
+                  />
                 </div>
               )}
             </li>
@@ -131,8 +161,12 @@ export default function McpSection({ dict }: { dict: Dict }) {
                   key={t.name}
                   className="border border-stone-200 dark:border-stone-800 rounded-sm px-3 py-2"
                 >
-                  <code className="font-mono text-xs font-bold text-viet-red">{t.name}</code>
-                  <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">{t.desc}</p>
+                  <code className="font-mono text-xs font-bold text-viet-red">
+                    {t.name}
+                  </code>
+                  <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">
+                    {t.desc}
+                  </p>
                 </li>
               ))}
             </ul>
@@ -158,7 +192,9 @@ export default function McpSection({ dict }: { dict: Dict }) {
           </div>
         )}
 
-        <p className="text-xs text-stone-500 dark:text-stone-500">{dict.mcp_note}</p>
+        <p className="text-xs text-stone-500 dark:text-stone-500">
+          {dict.mcp_note}
+        </p>
       </motion.div>
     </section>
   );
