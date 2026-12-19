@@ -1,9 +1,11 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ToastContainer } from "react-toastify";
+
+import LoadingOverlay from "@/components/LoadingOverlay";
 
 /**
  * Login wall for every /admin page. The token lives in sessionStorage, so the
@@ -36,13 +38,17 @@ export function confirmOverwrite(what: string) {
       `Cancel: keep your edits open (nothing saved). Close and reopen the item to see the latest version.`,
   );
 }
-const AdminContext = createContext<FetchJson | null>(null);
+const AdminContext = createContext<{ fetchJson: FetchJson; quietFetchJson: FetchJson } | null>(null);
 
-/** fetch() for /api/admin/*: adds the token, throws the API error message. */
-export function useAdminFetch(): FetchJson {
+/**
+ * fetch() for /api/admin/*: adds the token, throws the API error message.
+ * Dims the page with the site's loading overlay until the answer arrives;
+ * `quiet` skips it (batch runs, which show their own progress and Stop button).
+ */
+export function useAdminFetch(quiet = false): FetchJson {
   const ctx = useContext(AdminContext);
   if (!ctx) throw new Error("useAdminFetch must be used inside <AdminGate>");
-  return ctx;
+  return quiet ? ctx.quietFetchJson : ctx.fetchJson;
 }
 
 function readToken() {
@@ -82,7 +88,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
       .catch(logout);
   }, [logout]);
 
-  const fetchJson = useCallback<FetchJson>(
+  const quietFetchJson = useCallback<FetchJson>(
     async (url, init) => {
       const res = await fetch(url, {
         ...init,
@@ -99,6 +105,17 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     },
     [token, logout],
   );
+
+  // Requests in flight that show the overlay
+  const [inFlight, setInFlight] = useState(0);
+  const fetchJson = useCallback<FetchJson>(
+    <T,>(url: string, init?: RequestInit) => {
+      setInFlight((n) => n + 1);
+      return quietFetchJson<T>(url, init).finally(() => setInFlight((n) => n - 1));
+    },
+    [quietFetchJson],
+  );
+  const fetchers = useMemo(() => ({ fetchJson, quietFetchJson }), [fetchJson, quietFetchJson]);
 
   if (state === "checking") {
     return <div className="p-8 text-slate-500">Loading…</div>;
@@ -124,7 +141,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <AdminContext.Provider value={fetchJson}>
+    <AdminContext.Provider value={fetchers}>
       <header className="sticky top-0 z-30 flex items-center gap-1 border-b border-slate-200 bg-white px-3 py-1.5">
         <span className="mr-3 font-semibold">Admin</span>
         {tabs.map((t) => (
@@ -158,6 +175,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
         </button>
       </header>
       <main className="p-3">{children}</main>
+      {inFlight > 0 && <LoadingOverlay label="Loading…" />}
       <ToastContainer position="bottom-right" autoClose={2500} hideProgressBar />
     </AdminContext.Provider>
   );
