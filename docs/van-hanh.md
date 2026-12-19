@@ -13,11 +13,12 @@ Dữ liệu nằm trong Supabase. Tìm kiếm, Đã lưu và Ngẫu nhiên trên
 
 ## Sửa dữ liệu và phát hành
 
-1. Sửa hiện vật hoặc bộ sưu tập trong `/admin`. Lưu xong, site tĩnh **chưa** thay đổi. Nút Publish trong admin chỉ làm mới dữ liệu của MCP và `/api/*`.
-2. Khi đã sửa xong một đợt: vào GitHub, tab **Actions**, chọn **Publish site (Cloudflare Pages)**, bấm **Run workflow** trên nhánh `main`. Mất vài phút.
+1. Sửa hiện vật hoặc bộ sưu tập trong `/admin`. Lưu xong, chỉ Supabase thay đổi: site tĩnh, MCP và `/api/*` **chưa** thấy gì.
+2. Khi đã sửa xong một đợt: vào GitHub, tab **Actions**, chọn **Publish site (Cloudflare Pages)**, bấm **Run workflow** trên nhánh `main` (link **Publish site ↗** trên thanh admin mở thẳng trang này). Mất vài phút.
 3. Workflow build lại toàn bộ site. Trang không đổi cho ra đúng file cũ, nên Cloudflare chỉ tải lên các file có nội dung mới. Log bước Deploy có dòng kiểu `Uploaded 12 files (1242 already uploaded)`.
+4. Bước cuối **Refresh API cache (Vercel)** gọi `POST /api/admin/revalidate` để MCP, `/api/artifacts`, `/api/export` đọc dữ liệu mới. Bước này chạy sau khi deploy xong, nên link mà MCP trả về đã có trang.
 
-Lưu ý: tìm kiếm và MCP đọc database trực tiếp. Một hiện vật vừa được bật ACTIVE sẽ hiện trong kết quả ngay, nhưng trang của nó chỉ có sau lần Publish kế tiếp. Trong lúc đó link trỏ tới trang 404. Vì vậy hãy Publish sau mỗi đợt sửa.
+Lưu ý: tìm kiếm trên site tĩnh gọi RPC của Supabase, tức là đọc database trực tiếp. Một hiện vật vừa được bật ACTIVE có thể hiện trong kết quả trước khi trang của nó có, và link sẽ trỏ tới trang 404 cho tới lần Publish kế tiếp. MCP cũng có thể gặp chuyện này khi cache của nó nạp lại (lần gọi đầu sau Publish, hoặc khi hết hạn 1 tuần). Vì vậy hãy Publish sau mỗi đợt sửa.
 
 ## Deploy code
 
@@ -42,6 +43,9 @@ GitHub, Settings, Secrets and variables, Actions:
 | `CLOUDFLARE_PAGES_PROJECT` | variable, tùy chọn | Tên project Pages, mặc định `ham-anh-cac` |
 | `SITE_URL` | variable | Địa chỉ site tĩnh, ví dụ `https://ham-anh-cac.pages.dev`. Để trống thì build gắn `noindex` (chỉ dùng cho bản thử) |
 | `API_URL` | variable, tùy chọn | App Vercel, mặc định `https://btvh.vercel.app` |
+| `REVALIDATE_SECRET` | secret | Chuỗi ngẫu nhiên (16+ ký tự), bước làm mới cache API. Phải trùng biến môi trường `REVALIDATE_SECRET` trên Vercel |
+
+Vercel, Settings, Environment Variables (Production): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ADMIN_SESSION_SECRET`, `REVALIDATE_SECRET`, `SITE_URL`, `NEXT_PUBLIC_SITE_URL`. Đổi biến xong phải deploy lại Vercel.
 
 ## Theo dõi hạn mức (mỗi tháng)
 
@@ -50,7 +54,7 @@ GitHub, Settings, Secrets and variables, Actions:
   - Build cảnh báo khi vượt 18.000 file và dừng ở 19.500.
   - Số file khoảng bằng số hiện vật + số trang bộ sưu tập + khoảng 100.
 - **Supabase:** egress dưới 2,5 GB, database dưới 250 MB (Dashboard → Usage). Mỗi lần Publish đọc khoảng 2 MB; mỗi lượt tìm kiếm vài KB.
-- **Vercel:** Fluid Active CPU dưới 2 giờ. ISR writes sẽ về gần 0 khi trang công khai cũ được gỡ.
+- **Vercel:** Fluid Active CPU dưới 2 giờ. ISR writes chỉ còn từ Data Cache của API: khoảng 25 lần ghi mỗi lần Publish, cộng một lần hết hạn mỗi tuần.
 
 ## Xử lý sự cố
 
@@ -61,6 +65,7 @@ GitHub, Settings, Secrets and variables, Actions:
 | Build dừng vì quá 19.500 file | Số hiện vật tăng | Báo helitoo để chọn: gói trả phí (100.000 file) hoặc chia project |
 | Tìm kiếm, Đã lưu, admin, MCP đều lỗi | Supabase bị tạm dừng | Restore project. Kiểm tra workflow **Keep Supabase awake** còn chạy (GitHub tắt cron của repo không hoạt động sau 60 ngày) |
 | Hiện vật mới chưa có trang | Chưa Publish, hoặc hiện vật chưa đủ điều kiện công khai (ACTIVE, có tên, ảnh, ít nhất 1 danh mục) | Kiểm tra các trường, rồi Publish |
+| Publish lỗi ở bước Refresh API cache: "Thiếu secret REVALIDATE_SECRET" hoặc 401 | Secret GitHub chưa có, hoặc khác biến trên Vercel | Đặt cùng một giá trị ở cả hai nơi (Vercel thì deploy lại), rồi chạy lại workflow. Site đã lên rồi, chỉ MCP còn dữ liệu cũ |
 | Form Đóng góp trên site tĩnh báo lỗi CORS | `SITE_URL` trên Vercel khác địa chỉ thật của site | Sửa biến `SITE_URL` trên Vercel rồi deploy lại Vercel |
 
 ## Chạy cục bộ

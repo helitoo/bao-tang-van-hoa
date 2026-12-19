@@ -25,8 +25,8 @@ import { SEARCH_PAGE_SIZE } from "@/lib/searchFilters";
  *
  * Caching layers:
  * 1. Next.js Data Cache (`unstable_cache`), shared by every request and every
- *    server instance, revalidated every week or on demand through
- *    `POST /api/revalidate` (tags "artifacts" / "collections").
+ *    server instance, revalidated every week or by the publish workflow through
+ *    `POST /api/admin/revalidate` (tags "artifacts" / "collections").
  *    Artifacts are cached in pages of ARTIFACT_PAGE_SIZE rows because a single
  *    Data Cache entry is limited to 2MB.
  * 2. React `cache()`, which dedupes calls within one render (layout + page +
@@ -37,7 +37,7 @@ import { SEARCH_PAGE_SIZE } from "@/lib/searchFilters";
  * summaries, map markers...
  */
 
-// One week: every expiry re-renders each crawled page (~18 ISR write units each). Publish refreshes at once.
+// One week: the publish workflow refreshes it right after each site deploy, so expiry is only a fallback.
 export const DATA_REVALIDATE_SECONDS = 604800;
 export const ARTIFACTS_TAG = "artifacts";
 export const COLLECTIONS_TAG = "collections";
@@ -359,7 +359,7 @@ export function toArtifactSummary(a: Artifact): ArtifactSummary {
 // (supabase/migrations/20261202000000_home_stats_view.sql): one tiny row
 // instead of downloading every artifact. Cached under ARTIFACTS_TAG with the
 // same lifetime as the artifact pages, so every revalidation of the artifacts
-// (admin save, /api/revalidate, hourly expiry) refreshes the stats with them.
+// (publish workflow, weekly expiry) refreshes the stats with them.
 const fetchHomeStats = unstable_cache(
   async (): Promise<HomeStats> => {
     const { data, error } = await getSupabase()

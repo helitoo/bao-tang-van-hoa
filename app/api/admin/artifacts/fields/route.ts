@@ -12,8 +12,8 @@ const HEX = /^#[0-9A-F]{6}$/i;
 /**
  * Batch tools and the table's status dropdown: update only colors /
  * coordinates / status of one artifact, leaving every other field and its
- * relations untouched. Does not revalidate: Publish (/api/admin/revalidate)
- * refreshes the site once for the whole batch.
+ * relations untouched. Does not revalidate: the publish workflow refreshes the
+ * site and the API cache once for the whole batch.
  * Optimistic locking: with `updated_at` (the version the batch saw), the row
  * is written only if nobody changed it since; otherwise 409 and nothing saved.
  */

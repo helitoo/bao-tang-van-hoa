@@ -19,7 +19,7 @@ flowchart LR
 sequenceDiagram
   actor U as Người dùng
   participant B as Trình duyệt
-  participant N as Next.js (Vercel)
+  participant N as Next.js (Vercel) hoặc site tĩnh (Cloudflare Pages)
   participant S as Supabase
   U->>B: ...
   B->>N: ...
@@ -40,4 +40,6 @@ sequenceDiagram
 ## Đã kiểm thử
 
 - [ ] `npm run build` chạy thành công
+- [ ] `npm run site:build` chạy thành công (nếu đổi `site/`, `components/` hoặc dữ liệu mà site dùng)
+- [ ] Đã cập nhật tài liệu liên quan (README, `docs/van-hanh.md`, `site/README.md`, CLAUDE.md), hoặc ghi rõ vì sao không cần
 - [ ] Đã thử chạy cục bộ với dữ liệu thật, hoặc ghi rõ là chưa thử

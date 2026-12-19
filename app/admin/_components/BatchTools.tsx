@@ -12,7 +12,7 @@ import {
   type BatchToolId,
 } from "@/lib/adminTypes";
 
-import { isConflict, useAdminFetch, usePublish } from "./AdminGate";
+import { isConflict, useAdminFetch } from "./AdminGate";
 import { Thumb } from "./ui";
 import { generateColors, generateGps } from "./tools";
 
@@ -45,7 +45,6 @@ export default function BatchTools({
   onDone: () => void;
 }) {
   const fetchJson = useAdminFetch();
-  const { publish } = usePublish();
   const [running, setRunning] = useState<ToolId | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0, ok: 0 });
   const [current, setCurrent] = useState<AdminArtifact | null>(null);
@@ -148,7 +147,6 @@ export default function BatchTools({
       }
     }
 
-    if (ok > 0) await publish();
     await loadTodo();
     onDone();
     add(`✔ Done: ${ok} saved`);
