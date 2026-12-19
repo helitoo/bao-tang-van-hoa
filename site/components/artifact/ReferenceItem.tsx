@@ -42,7 +42,7 @@ export default function ReferenceItem({ url }: { url: string }) {
   }, []);
 
   return (
-    <div className="group bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden transition-all hover:border-viet-red shadow-sm">
+    <div className="group bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-sm overflow-hidden transition-all hover:border-viet-red">
       <div className="p-4 flex flex-col space-y-3">
         <div className="flex items-center space-x-3">
           {/* 1. Favicon / Icon */}

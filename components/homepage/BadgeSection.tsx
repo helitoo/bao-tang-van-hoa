@@ -23,7 +23,7 @@ export default function BadgeSection({
         <motion.img
           src="/badge/badge-bg.png"
           alt="Badge Background"
-          className="mx-auto w-full md:w-2/3 h-auto drop-shadow-md select-none"
+          className="mx-auto w-full md:w-2/3 h-auto select-none"
           draggable={false}
           whileHover={{ scale: 1.02 }}
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
@@ -44,7 +44,7 @@ export default function BadgeSection({
         >
           <Link
             href={`/${locale}/badge`}
-            className="btn bg-viet-red text-white px-6 py-3 rounded-sm transition-all shadow-md inline-block text-sm font-extrabold uppercase tracking-widest"
+            className="btn bg-viet-red text-white px-6 py-3 rounded-sm transition-all inline-block text-sm font-extrabold uppercase tracking-widest"
           >
             {dict.nav_badge}
           </Link>

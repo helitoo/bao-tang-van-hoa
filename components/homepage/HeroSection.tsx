@@ -34,9 +34,9 @@ export default function HeroSection({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
         >
-          <h2 className="text-white text-2xl md:text-5xl font-extrabold mb-6 drop-shadow-2xl leading-tight">
+          <h2 className="text-white text-2xl md:text-5xl font-extrabold mb-6 leading-tight">
             {dict.hero_title} <br />{" "}
-            <span className="text-white drop-shadow-lg font-medium">
+            <span className="text-white font-medium">
               {dict.hero_subtitle}
             </span>
           </h2>
@@ -45,7 +45,7 @@ export default function HeroSection({
         {/* Decorative divider expanding horizontally */}
         <div className="flex justify-center mb-10">
           <motion.div
-            className="h-1 w-24 bg-viet-red shadow-lg origin-center"
+            className="h-1 w-24 bg-viet-red origin-center"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 0.8, delay: 0.5, ease: "easeOut" }}
@@ -60,16 +60,13 @@ export default function HeroSection({
         >
           <motion.div
             className="inline-block"
-            whileHover={{
-              scale: 1.05,
-              boxShadow: "0 10px 25px -5px rgba(171, 59, 86, 0.45)",
-            }}
+            whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
           >
             <Link
               href={`/${locale}/search`}
-              className="btn bg-viet-red text-white px-6 py-3.5 rounded-sm transition-all inline-block text-sm font-extrabold uppercase tracking-widest shadow-md"
+              className="btn bg-viet-red text-white px-6 py-3.5 rounded-sm transition-all inline-block text-sm font-extrabold uppercase tracking-widest"
             >
               {dict.hero_btn}
             </Link>

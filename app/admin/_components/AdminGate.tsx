@@ -254,7 +254,7 @@ function LoginForm({ onLogin }: { onLogin: (token: string) => void }) {
     <div className="flex min-h-screen items-center justify-center p-4">
       <form
         onSubmit={submit}
-        className="w-full max-w-xs space-y-3 rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+        className="w-full max-w-xs space-y-3 rounded-lg border border-slate-200 bg-white p-5"
       >
         <h1 className="text-base font-semibold">Admin sign in</h1>
         <input

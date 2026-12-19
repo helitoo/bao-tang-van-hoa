@@ -203,7 +203,7 @@ export default function Artifact({
                     fetchPriority="high"
                     alt={`${artifact.name}${artifact.artifact_date ? ` (${artifact.artifact_date})` : ""} tại ${artifact.location || "Việt Nam"} - Hàm Anh Các`}
                     decoding="async"
-                    className="max-w-full max-h-[500px] object-contain cursor-pointer shadow-md rounded-xs"
+                    className="max-w-full max-h-[500px] object-contain cursor-pointer rounded-xs"
                     fallbackClassName="max-h-40 opacity-60"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -219,7 +219,7 @@ export default function Artifact({
                       e.stopPropagation();
                       openModal();
                     }}
-                    className="absolute top-4 right-4 p-2 rounded-full shadow-lg z-20 bg-black/70 hover:bg-black/90 text-stone-300 cursor-pointer"
+                    className="absolute top-4 right-4 p-2 rounded-full z-20 bg-black/70 hover:bg-black/90 text-stone-300 cursor-pointer"
                     aria-label="Enlarge"
                   >
                     <svg
@@ -284,7 +284,7 @@ export default function Artifact({
                             <Link
                               href={`/${locale}/collection/${colId}`}
                               key={colId}
-                              className="btn inline-flex items-center gap-1.5 text-[9px] font-extrabold bg-stone-100 dark:bg-stone-800 text-viet-red dark:text-red-400 px-2.5 py-1 border border-red-200 dark:border-red-900/50 hover:bg-viet-red hover:text-white dark:hover:text-white transition-colors rounded-xs shadow-xs"
+                              className="btn inline-flex items-center gap-1.5 text-[9px] font-extrabold bg-stone-100 dark:bg-stone-800 text-viet-red dark:text-red-400 px-2.5 py-1 border border-red-200 dark:border-red-900/50 hover:bg-viet-red hover:text-white dark:hover:text-white transition-colors rounded-xs"
                             >
                               <svg
                                 xmlns="http://www.w3.org/2000/svg"
@@ -374,7 +374,7 @@ export default function Artifact({
                   </div>
 
                   {/* Other infors */}
-                  <div className="grid grid-cols-2 gap-4 text-[13px] bg-white dark:bg-stone-800/50 p-6 border border-stone-200 dark:border-stone-700 shadow-sm">
+                  <div className="grid grid-cols-2 gap-4 text-[13px] bg-white dark:bg-stone-800/50 p-6 border border-stone-200 dark:border-stone-700">
                     <div className="space-y-1">
                       <span className="block text-stone-400 dark:text-stone-500 font-extralight uppercase text-[9px] tracking-widest">
                         {dict.artifact_date}
@@ -510,7 +510,7 @@ export default function Artifact({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.92, y: 15 }}
                   transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                  className="relative w-full max-w-6xl h-full max-h-[90vh] bg-stone-950 shadow-2xl rounded-sm overflow-hidden flex items-center justify-center z-10"
+                  className="relative w-full max-w-6xl h-full max-h-[90vh] bg-stone-950 rounded-sm overflow-hidden flex items-center justify-center z-10"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {driveId ? (
@@ -549,7 +549,7 @@ export default function Artifact({
                       setIsModalOpen(false);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 md:translate-x-0 mr-9 md:mr-4 bg-black/70 hover:bg-black/90 text-stone-300 p-2 rounded-full shadow-2xl z-[110] cursor-pointer"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 md:translate-x-0 mr-9 md:mr-4 bg-black/70 hover:bg-black/90 text-stone-300 p-2 rounded-full z-[110] cursor-pointer"
                     aria-label="Close"
                   >
                     <svg

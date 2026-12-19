@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import Logo from "@/components/Logo";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
-
-import { langLabels } from "@/lib/lang";
 
 function PlayingCardsFan({ className }: { className?: string }) {
   return (
@@ -47,27 +45,14 @@ export default function Navbar({
   dict: any;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
 
-  const [isLangOpen, setIsLangOpen] = useState(false);
   const [isLinkOpen, setIsLinkOpen] = useState(false);
 
-  const langDropdownRef = useRef<HTMLDivElement>(null);
   const linkDropdownRef = useRef<HTMLDivElement>(null);
-
-  const currentLang =
-    langLabels.find((l) => l.code === locale) || langLabels[0];
 
   /* Close dropdown when click outside */
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (
-        langDropdownRef.current &&
-        !langDropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsLangOpen(false);
-      }
-
       if (
         linkDropdownRef.current &&
         !linkDropdownRef.current.contains(event.target as Node)
@@ -80,16 +65,8 @@ export default function Navbar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Locale switcher
-  function switchLocale(newLocale: string) {
-    if (newLocale === locale) return;
-    const segments = pathname.split("/");
-    segments[1] = newLocale;
-    router.push(segments.join("/"));
-  }
-
   return (
-    <nav className="bg-stone-100 dark:bg-stone-900 border-b-2 border-viet-red sticky top-0 z-50 shadow-sm transition-colors duration-300">
+    <nav className="bg-stone-100 dark:bg-stone-900 border-b-2 border-viet-red sticky top-0 z-50 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
         {/* Logo */}
         <Link
@@ -234,45 +211,6 @@ export default function Navbar({
 
           <ThemeSwitcher />
 
-          {/* Language dropdown */}
-          <div className="relative" ref={langDropdownRef}>
-            <button
-              onClick={() => setIsLangOpen(!isLangOpen)}
-              className="btn size-10 rounded-full hover:bg-stone-200/50 flex justify-center items-center text-stone-600 dark:text-stone-300 transition-all hover:text-viet-red!"
-              aria-label="Language selector"
-            >
-              <span className="text-[10px] font-extrabold text-stone-700 dark:text-stone-300 uppercase hover:text-viet-red!">
-                {currentLang.label}
-              </span>
-            </button>
-
-            <AnimatePresence>
-              {isLangOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.95 }}
-                  transition={{ duration: 0.15, ease: "easeOut" }}
-                  className="absolute inline-block min-w-max right-0 mt-2 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-sm shadow-xl py-1 z-50 origin-top-right overflow-hidden"
-                >
-                  {langLabels.map((lang) => (
-                    <button
-                      key={lang.code}
-                      onClick={() => switchLocale(lang.code)}
-                      className={`w-full cursor-pointer whitespace-nowrap text-left px-4 py-2 text-xs font-medium hover:bg-stone-50 dark:hover:bg-stone-700 hover:text-viet-red transition-colors flex justify-between items-center ${
-                        locale === lang.code
-                          ? "text-viet-red font-extrabold"
-                          : "text-stone-600 dark:text-stone-300"
-                      }`}
-                    >
-                      {lang.fullName}
-                    </button>
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
           {/* More links */}
           <div className="relative" ref={linkDropdownRef}>
             <button
@@ -305,14 +243,14 @@ export default function Navbar({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.95 }}
                   transition={{ duration: 0.15, ease: "easeOut" }}
-                  className="absolute inline-block min-w-max right-0 mt-2 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-sm shadow-xl py-1 z-50 origin-top-right overflow-hidden"
+                  className="absolute inline-block min-w-max right-0 mt-2 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-sm py-1 z-50 origin-top-right overflow-hidden"
                 >
                   {links.map((link) => (
                     <Link
                       key={link.url}
                       href={`/${locale}/${link.url}`}
                       hrefLang={locale}
-                      className={`${link.url === "map" ? "sm:hidden " : ""}whitespace-nowrap text-left px-4 py-2 text-xs font-medium hover:bg-stone-50 dark:hover:bg-stone-700 hover:text-viet-red transition-colors flex justify-between items-center ${pathname.includes(link.url) ? "text-viet-red bg-stone-50 dark:bg-stone-700 font-extrabold" : "text-stone-600 dark:text-stone-300"}`}
+                      className={`${link.url === "map" ? "sm:hidden" : ""}whitespace-nowrap text-left px-4 py-2 text-xs font-medium hover:bg-stone-50 dark:hover:bg-stone-700 hover:text-viet-red transition-colors flex justify-between items-center ${pathname.includes(link.url) ? "text-viet-red bg-stone-50 dark:bg-stone-700 font-extrabold" : "text-stone-600 dark:text-stone-300"}`}
                     >
                       {dict[link.labelId]}
                     </Link>

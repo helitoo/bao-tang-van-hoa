@@ -19,7 +19,7 @@ export default function TimelinePage() {
         .dark .custom-scrollbar-h::-webkit-scrollbar-thumb { border-color: #1c1917; }
         input[type=range]::-webkit-slider-thumb {
           -webkit-appearance: none; height: 14px; width: 14px; border-radius: 50%;
-          background: #ab3b56; cursor: pointer; border: 2px solid white; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+          background: #ab3b56; cursor: pointer; border: 2px solid white;
         }
       `}</style>
     </div>

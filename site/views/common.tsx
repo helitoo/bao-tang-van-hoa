@@ -47,7 +47,7 @@ export function PageTitle({ crumb, title }: { crumb: string; title: string }) {
       <h1 className="text-4xl md:text-6xl font-extrabold text-stone-900 dark:text-stone-100 uppercase tracking-tight mb-4">
         {title}
       </h1>
-      <div className="h-1 w-24 bg-viet-red shadow-lg mb-6"></div>
+      <div className="h-1 w-24 bg-viet-red mb-6"></div>
     </>
   );
 }

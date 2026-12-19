@@ -73,7 +73,7 @@ export default function SearchBody({
             e.preventDefault(); // tránh form submit lần nữa
             handleSearchSubmit();
           }}
-          className="w-full bg-white dark:bg-stone-800 border-2 border-stone-200 dark:border-stone-700 rounded-sm px-4 py-1.5 focus:outline-none focus:border-viet-red transition-colors text-sm shadow-sm font-medium"
+          className="w-full bg-white dark:bg-stone-800 border-2 border-stone-200 dark:border-stone-700 rounded-sm px-4 py-1.5 focus:outline-none focus:border-viet-red transition-colors text-sm font-medium"
         />
         <button
           type="submit"

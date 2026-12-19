@@ -99,7 +99,7 @@ export default function Saved({ locale, dict }: { locale: Locale; dict: Record<s
             >
               <Link
                 href={`/${locale}/search`}
-                className="btn inline-block bg-viet-red text-white px-8 py-3 rounded-sm text-xs font-bold uppercase tracking-widest transition-all shadow-sm"
+                className="btn inline-block bg-viet-red text-white px-8 py-3 rounded-sm text-xs font-bold uppercase tracking-widest transition-all"
               >
                 {dict.hero_btn}
               </Link>

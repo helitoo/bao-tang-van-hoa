@@ -127,7 +127,7 @@ export default function HolidayToast({ locale }: { locale: Locale }) {
           transition={{ type: "spring", stiffness: 380, damping: 28 }}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
-          className="fixed top-5 left-1/2 -translate-x-1/2 z-[9999] w-[92vw] max-w-lg bg-white/95 dark:bg-stone-900/95 backdrop-blur-md rounded-lg shadow-2xl border-l-4 border-viet-red border border-stone-200/80 dark:border-stone-800/80 overflow-hidden select-none"
+          className="fixed top-5 left-1/2 -translate-x-1/2 z-[9999] w-[92vw] max-w-lg bg-white/95 dark:bg-stone-900/95 backdrop-blur-md rounded-lg border-l-4 border-viet-red border border-stone-200/80 dark:border-stone-800/80 overflow-hidden select-none"
         >
           <div className="flex items-center gap-3 p-3.5 sm:p-4">
             <span className="text-2xl shrink-0">🏛️</span>

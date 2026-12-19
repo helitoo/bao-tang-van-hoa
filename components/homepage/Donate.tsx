@@ -19,12 +19,12 @@ export default function Donate() {
         <img
           src="/donate.png"
           alt="Donate QR"
-          className="w-full h-auto drop-shadow-lg rounded-sm"
+          className="w-full h-auto rounded-sm"
           draggable={false}
         />
       </motion.div>
 
-      <div className="space-y-5 max-w-2xl bg-white dark:bg-stone-900 p-6 md:p-8 border border-stone-200 dark:border-stone-800 shadow-sm rounded-sm">
+      <div className="space-y-5 max-w-2xl bg-white dark:bg-stone-900 p-6 md:p-8 border border-stone-200 dark:border-stone-800 rounded-sm">
         <p className="w-full text-justify text-stone-700 dark:text-stone-300 leading-relaxed">
           <strong>Donate cho tác giả (Admin)</strong>. Số tiền này sẽ được coi
           như là tài sản cá nhân của tác giả, nhưng sẽ được ưu tiên dùng trong

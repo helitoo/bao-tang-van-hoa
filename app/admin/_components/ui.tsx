@@ -79,7 +79,7 @@ export function ImagePopup({ url, onClose }: { url: string; onClose: () => void 
       <img
         src={src}
         alt=""
-        className="max-h-[85vh] max-w-full rounded object-contain shadow-2xl"
+        className="max-h-[85vh] max-w-full rounded object-contain"
         onClick={(e) => e.stopPropagation()}
       />
       <a
@@ -329,7 +329,7 @@ export function AdminTable<T>({
     // Own scroll box: the sticky header is relative to it (top-0), so it never drifts
     <div className="max-h-[calc(100vh-150px)] min-h-40 overflow-auto rounded border border-slate-200">
       <table className="w-full border-collapse text-xs">
-        <thead className="sticky top-0 z-10 bg-slate-100 text-left text-slate-600 shadow-[0_1px_0_#e2e8f0]">
+        <thead className="sticky top-0 z-10 bg-slate-100 text-left text-slate-600">
           <tr>
             {columns.map((c) => (
               <th key={c.header} className={`px-2 py-1 font-medium ${c.className || ""}`}>
@@ -391,7 +391,7 @@ export function EditDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 sm:p-4">
-      <div className="flex h-full max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-white shadow-xl">
+      <div className="flex h-full max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-white">
         <div className="flex items-center border-b border-slate-200 px-4 py-2">
           <h2 className="font-semibold">{title}</h2>
           {dirty && <span className="ml-2 text-xs text-amber-600">● unsaved changes</span>}

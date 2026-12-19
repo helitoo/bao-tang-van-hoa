@@ -110,7 +110,7 @@ export default function Timeline({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -6 }}
               transition={{ duration: 0.2 }}
-              className="px-5 py-2.5 rounded-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 shadow-md flex items-center gap-4 text-xs"
+              className="px-5 py-2.5 rounded-sm bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 flex items-center gap-4 text-xs"
             >
               <div
                 className="w-3 h-3 rounded-full shrink-0"
@@ -139,7 +139,7 @@ export default function Timeline({
       </div>
 
       {/* Timeline Scroll Area */}
-      <div className="overflow-x-auto overflow-y-hidden py-12 px-2 border border-stone-200 dark:border-stone-800 bg-white/50 dark:bg-stone-900/50 rounded-sm shadow-inner always-show-scrollbar custom-scrollbar-h relative">
+      <div className="overflow-x-auto overflow-y-hidden py-12 px-2 border border-stone-200 dark:border-stone-800 bg-white/50 dark:bg-stone-900/50 rounded-sm always-show-scrollbar custom-scrollbar-h relative">
         <div
           className="relative transition-all duration-300 ease-out"
           style={{ width: `${currentWidth}px`, height: `${VIEWPORT_HEIGHT}px` }}
