@@ -157,6 +157,8 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
             {t.label}
           </Link>
         ))}
+        {/* A page puts its own header buttons here (createPortal), e.g. the artifacts stall */}
+        <div id="admin-nav-slot" className="ml-2 flex items-center gap-1" />
         {/* Saves reach the public site and the MCP/API cache only with this workflow */}
         <a
           href={PUBLISH_WORKFLOW_URL}

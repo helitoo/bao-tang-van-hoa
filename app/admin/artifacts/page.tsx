@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "react-toastify";
 
 import { CATEGORY_GROUPS } from "@/lib/consts/categories";
@@ -169,6 +170,71 @@ function invalidateDerived(original: Form, draft: Form, patch: Partial<Form>) {
   return { patch: out, cleared };
 }
 
+// ------------------------------------------------------------- stall
+/**
+ * Stall: one template of artifact fields, kept in this browser (localStorage).
+ * In stall mode a click on a table row applies it to that artifact and saves.
+ *   flexibly: only filled fields are applied; categories / collections are added
+ *   strictly: every field is applied, empty ones clear; categories / collections replace
+ */
+type StallMode = "flexibly" | "strictly";
+const STALL_TEXT = [
+  "name",
+  "short_description",
+  "description",
+  "main_image_url",
+  "supporting_image_urls",
+  "author",
+  "contributor",
+  "artifact_date",
+  "location",
+  "coordinates",
+  "colors",
+] as const;
+type StallFields = Pick<Form, (typeof STALL_TEXT)[number] | "category_ids" | "collection_ids"> & {
+  status: ArtifactStatus | ""; // "" keeps the artifact's status
+};
+type Stall = StallFields & { mode: StallMode };
+const STALL_KEY = "admin-stall";
+
+function toStall(f: StallFields, mode: StallMode): Stall {
+  const text = Object.fromEntries(STALL_TEXT.map((k) => [k, f[k]])) as Pick<Form, (typeof STALL_TEXT)[number]>;
+  return { ...text, status: f.status, category_ids: f.category_ids, collection_ids: f.collection_ids, mode };
+}
+const EMPTY_STALL: Stall = { ...toStall(EMPTY, "flexibly"), status: "" };
+
+function readStall(): Stall | null {
+  try {
+    const raw = localStorage.getItem(STALL_KEY);
+    return raw ? { ...EMPTY_STALL, ...JSON.parse(raw) } : null;
+  } catch {
+    return null;
+  }
+}
+function writeStall(stall: Stall | null) {
+  try {
+    if (stall) localStorage.setItem(STALL_KEY, JSON.stringify(stall));
+    else localStorage.removeItem(STALL_KEY);
+  } catch {}
+}
+
+/** The form after applying the stall, plus derived fields it made stale (see invalidateDerived). */
+function applyStallTo(stall: Stall, form: Form) {
+  const strict = stall.mode === "strictly";
+  const union = (a: number[], b: number[]) => Array.from(new Set([...a, ...b])).sort((x, y) => x - y);
+  const patch: Partial<Form> = {
+    category_ids: strict ? stall.category_ids : union(form.category_ids, stall.category_ids),
+    collection_ids: strict ? stall.collection_ids : union(form.collection_ids, stall.collection_ids),
+  };
+  for (const k of STALL_TEXT) if (strict || stall[k].trim()) patch[k] = stall[k];
+  if (stall.status) patch.status = stall.status;
+
+  const { patch: full, cleared } = invalidateDerived(form, form, patch);
+  // Colors / coordinates given by the stall itself are fresh: keep them
+  for (const k of ["colors", "coordinates"] as const) if (patch[k]) full[k] = patch[k];
+  return { form: { ...form, ...full }, cleared: cleared.filter((k) => !patch[k as "colors"]) };
+}
+
 const STATUS_BADGE: Record<ArtifactStatus, string> = {
   ACTIVE: "bg-green-100 text-green-800",
   PENDING: "bg-amber-100 text-amber-800",
@@ -194,21 +260,57 @@ export default function ArtifactsAdminPage() {
   const [busy, setBusy] = useState(false);
   const [statusBusy, setStatusBusy] = useState<number | null>(null);
   const editor = useEditor<Form>("artifact");
-  // Dialog tools: they only fill the form, Submit saves
-  const [tool, setTool] = useState<"colors" | "gps" | null>(null);
-  const [gpsPlace, setGpsPlace] = useState("");
   const editingKey = editor.editing?.key;
   const d = editor.draft;
-  useEffect(() => setGpsPlace(""), [editingKey]);
 
-  async function runTool(id: "colors" | "gps", fn: () => Promise<void>) {
-    setTool(id);
+  const [stall, setStall] = useState<Stall | null>(null);
+  const [stallMode, setStallMode] = useState(false);
+  const stallEditor = useEditor<Stall>("stall");
+  const [navSlot, setNavSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setStall(readStall());
+    setNavSlot(document.getElementById("admin-nav-slot"));
+  }, []);
+
+  /** Opens the stall dialog on the current stall; `prefill` (Add to stall) shows as unsaved changes. */
+  function openStall(prefill?: Stall) {
+    stallEditor.open("stall", stall ?? EMPTY_STALL);
+    if (prefill) stallEditor.update(prefill);
+  }
+
+  function saveStall(next: Stall | null) {
+    writeStall(next);
+    setStall(next);
+    if (!next) setStallMode(false);
+    stallEditor.finish();
+    toast.success(next ? "Stall saved" : "Stall cleared");
+  }
+
+  /** Stall mode click: load the artifact fresh, apply the stall, save it. */
+  async function applyStall(id: number) {
+    if (!stall || opening !== null) return;
+    if (id === d?.id) {
+      toast.info("This artifact is open in the detail panel: close it first");
+      return;
+    }
+    setOpening(id);
     try {
-      await fn();
+      const full = await loadFull(id);
+      if (!full) throw new Error(`Artifact #${id} no longer exists`);
+      const { form, cleared } = applyStallTo(stall, toForm(full));
+      const payload = fromForm(form);
+      const saved = await fetchJson<{ id: number; updated_at: string | null }>("/api/admin/artifacts", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      putRow(toIndexRow({ ...payload, ...saved }));
+      toast.success(
+        `Stall applied to #${id}` + (cleared.length ? `; cleared ${cleared.join(" and ")}, regenerate if needed` : ""),
+      );
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error(isConflict(err) ? `Artifact #${id} was changed meanwhile: click it again` : (err as Error).message);
     } finally {
-      setTool(null);
+      setOpening(null);
     }
   }
 
@@ -381,6 +483,12 @@ export default function ArtifactsAdminPage() {
         </select>
       </Toolbar>
 
+      {stallMode && stall && (
+        <div className="mb-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+          Stall mode ({stall.mode === "strictly" ? "Strictly" : "Flexibly"}): click a row to apply the stall and
+          save. Click Stall to stop.
+        </div>
+      )}
       <Pager {...pager} />
       <AdminTable
         key={`${pager.page}-${pager.size}`}
@@ -388,7 +496,7 @@ export default function ArtifactsAdminPage() {
         columns={columns}
         rowKey={(a) => a.id ?? "new"}
         severity={(a) => a.severity}
-        onRowClick={(a) => openRow(a.id)}
+        onRowClick={(a) => (stallMode ? applyStall(a.id) : openRow(a.id))}
         selected={(a) => a.id === d?.id}
         loading={loading || opening !== null}
       />
@@ -424,151 +532,295 @@ export default function ArtifactsAdminPage() {
             />
           }
         >
-          <div className="grid gap-3">
-            <Field label="Name" severity={fieldSeverity("name", d.name)}>
-              {(c) => <input className={c} value={d.name} onChange={(e) => set({ name: e.target.value })} />}
-            </Field>
-
-            <Field label="Status">
-              {(c) => (
-                <select
-                  className={c}
-                  value={d.status}
-                  onChange={(e) => set({ status: e.target.value as ArtifactStatus })}
-                >
-                  {ARTIFACT_STATUSES.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              )}
-            </Field>
-            <div className="text-[11px] text-slate-500">
+          <ArtifactFields key={editingKey} d={d} set={(p) => set(p as Partial<Form>)}>
+            <div className="flex items-center gap-2 text-[11px] text-slate-500">
               {d.created_at ? `Created ${new Date(d.created_at).toLocaleString("en-GB")}` : "Not created yet"}
+              <button
+                type="button"
+                onClick={() => openStall(toStall(d, stall?.mode ?? "flexibly"))}
+                className="ml-auto rounded border border-slate-300 bg-white px-2 py-0.5 text-slate-700 hover:bg-slate-100"
+              >
+                Add to stall
+              </button>
             </div>
-
-            <Field label="Main image URL" severity={fieldSeverity("main_image_url", d.main_image_url)}>
-              {(c) => (
-                <div className="flex items-start gap-2">
-                  <input
-                    className={c}
-                    value={d.main_image_url}
-                    onChange={(e) => set({ main_image_url: e.target.value })}
-                  />
-                  <Thumb url={d.main_image_url} size={56} />
-                </div>
-              )}
-            </Field>
-
-            <Field label="Short description" severity={fieldSeverity("short_description", d.short_description)}>
-              {(c) => (
-                <textarea
-                  rows={2}
-                  className={c}
-                  value={d.short_description}
-                  onChange={(e) => set({ short_description: e.target.value })}
-                />
-              )}
-            </Field>
-
-            <Field label="Description" severity={fieldSeverity("description", d.description)}>
-              {(c) => (
-                <textarea
-                  rows={7}
-                  className={c}
-                  value={d.description}
-                  onChange={(e) => set({ description: e.target.value })}
-                />
-              )}
-            </Field>
-
-            <Field
-              label="Supporting images / sources"
-              hint="one URL per line"
-              severity={fieldSeverity("supporting_image_urls", d.supporting_image_urls)}
-            >
-              {(c) => (
-                <textarea
-                  rows={3}
-                  className={`${c} font-mono`}
-                  value={d.supporting_image_urls}
-                  onChange={(e) => set({ supporting_image_urls: e.target.value })}
-                />
-              )}
-            </Field>
-
-            {(
-              [
-                ["author", "Author"],
-                ["contributor", "Contributor"],
-                ["artifact_date", "Artifact date"],
-                ["location", "Location"],
-              ] as const
-            ).map(([key, label]) => (
-              <Field key={key} label={label} severity={fieldSeverity(key, d[key])}>
-                {(c) => <input className={c} value={d[key]} onChange={(e) => set({ [key]: e.target.value })} />}
-              </Field>
-            ))}
-
-            <Field label="Coordinates" hint="lat, lng" severity={fieldSeverity("coordinates", d.coordinates)}>
-              {(c) => (
-                <>
-                  <div className="flex items-center gap-1">
-                    <input
-                      className={c}
-                      placeholder="10.7629, 106.738"
-                      value={d.coordinates}
-                      onChange={(e) => set({ coordinates: e.target.value })}
-                    />
-                    <ToolButton
-                      label="Generate GPS"
-                      busy={tool === "gps"}
-                      disabled={!!tool || !canGeocode(d.category_ids, d.location)}
-                      title={
-                        canGeocode(d.category_ids, d.location)
-                          ? "Look up coordinates from name + location (OpenStreetMap)"
-                          : "Only for Architecture artifacts with a location"
-                      }
-                      onClick={() =>
-                        runTool("gps", async () => {
-                          const r = await generateGps(fetchJson, d.name, d.location);
-                          if (!r) throw new Error("No place found in Vietnam for this name / location");
-                          set({ coordinates: r.coordinates.join(", ") });
-                          setGpsPlace(r.place);
-                        })
-                      }
-                    />
-                  </div>
-                  {gpsPlace && <div className="mt-0.5 text-[11px] text-slate-500">Matched: {gpsPlace}</div>}
-                </>
-              )}
-            </Field>
-
-            <Field label="Colors" hint="space separated, e.g. #B91C1C #FACC15" severity={fieldSeverity("colors", d.colors)}>
-              {(c) => (
-                <div className="flex items-center gap-1">
-                  <input className={c} value={d.colors} onChange={(e) => set({ colors: e.target.value })} />
-                  {(list(d.colors, /\s+/) || []).map((col, i) => (
-                    <span key={i} className="h-5 w-5 shrink-0 rounded border border-slate-300" style={{ background: col }} />
-                  ))}
-                  <ToolButton
-                    label="Generate colors"
-                    busy={tool === "colors"}
-                    disabled={!!tool || !d.main_image_url.trim()}
-                    title="5 dominant colours of the main image"
-                    onClick={() =>
-                      runTool("colors", async () => {
-                        set({ colors: (await generateColors(fetchJson, d.main_image_url)).join(" ") });
-                      })
-                    }
-                  />
-                </div>
-              )}
-            </Field>
-
-          </div>
+          </ArtifactFields>
         </EditDialog>
       )}
       </div>
+
+      {navSlot &&
+        createPortal(
+          <>
+            <button
+              onClick={() => openStall()}
+              className="rounded px-2.5 py-1 text-slate-600 hover:bg-slate-100"
+            >
+              New stall
+            </button>
+            {stall && (
+              <button
+                onClick={() => setStallMode((on) => !on)}
+                aria-pressed={stallMode}
+                title={stallMode ? "Stall mode on: click a row to apply. Click to stop." : "Apply the stall by clicking rows"}
+                className={`rounded px-2.5 py-1 ${
+                  stallMode ? "bg-amber-500 text-white" : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                Stall
+              </button>
+            )}
+          </>,
+          navSlot,
+        )}
+
+      {stallEditor.draft && (
+        <StallDialog
+          draft={stallEditor.draft}
+          dirty={stallEditor.dirty}
+          collections={collections}
+          onChange={stallEditor.update}
+          onClose={stallEditor.close}
+          onSave={() => saveStall(stallEditor.draft)}
+          onClear={() => window.confirm("Clear the stall?") && saveStall(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+// -------------------------------------------------------------- stall dialog
+function StallDialog({
+  draft,
+  dirty,
+  collections,
+  onChange,
+  onClose,
+  onSave,
+  onClear,
+}: {
+  draft: Stall;
+  dirty: boolean;
+  collections: CollectionOption[];
+  onChange: (patch: Partial<Stall>) => void;
+  onClose: () => void;
+  onSave: () => void;
+  onClear: () => void;
+}) {
+  return (
+    <EditDialog
+      title="Stall"
+      dirty={dirty}
+      busy={false}
+      onClose={onClose}
+      onSubmit={onSave}
+      sidebar={
+        <RelationSidebar
+          categoryIds={draft.category_ids}
+          collectionIds={draft.collection_ids}
+          collections={collections}
+          onCategories={(category_ids) => onChange({ category_ids })}
+          onCollections={(collection_ids) => onChange({ collection_ids })}
+        />
+      }
+    >
+      <ArtifactFields d={draft} set={onChange} keepStatus>
+        <div className="flex items-end gap-2">
+          <Field label="Apply mode">
+            {(c) => (
+              <select
+                className={c}
+                value={draft.mode}
+                onChange={(e) => onChange({ mode: e.target.value as StallMode })}
+              >
+                <option value="flexibly">Flexibly: only filled fields; add categories / collections</option>
+                <option value="strictly">Strictly: every field, empty ones clear; replace categories / collections</option>
+              </select>
+            )}
+          </Field>
+          <button
+            type="button"
+            onClick={onClear}
+            className="rounded border border-red-300 bg-white px-2 py-1 text-red-700 hover:bg-red-50"
+          >
+            Clear stall
+          </button>
+        </div>
+      </ArtifactFields>
+    </EditDialog>
+  );
+}
+
+// ------------------------------------------------------- form fields
+/** The artifact fields, shared by the detail panel and the stall dialog. */
+function ArtifactFields({
+  d,
+  set,
+  keepStatus,
+  children,
+}: {
+  d: StallFields;
+  set: (patch: Partial<StallFields>) => void;
+  /** Offer "(keep)" as status: the stall leaves the artifact's status alone */
+  keepStatus?: boolean;
+  children?: React.ReactNode;
+}) {
+  const fetchJson = useAdminFetch();
+  // Dialog tools: they only fill the form, Submit saves
+  const [tool, setTool] = useState<"colors" | "gps" | null>(null);
+  const [gpsPlace, setGpsPlace] = useState("");
+
+  async function runTool(id: "colors" | "gps", fn: () => Promise<void>) {
+    setTool(id);
+    try {
+      await fn();
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setTool(null);
+    }
+  }
+
+  return (
+    <div className="grid gap-3">
+      <Field label="Name" severity={fieldSeverity("name", d.name)}>
+        {(c) => <input className={c} value={d.name} onChange={(e) => set({ name: e.target.value })} />}
+      </Field>
+
+      <Field label="Status">
+        {(c) => (
+          <select
+            className={c}
+            value={d.status}
+            onChange={(e) => set({ status: e.target.value as ArtifactStatus | "" })}
+          >
+            {keepStatus && <option value="">(keep)</option>}
+            {ARTIFACT_STATUSES.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        )}
+      </Field>
+      {children}
+
+      <Field label="Main image URL" severity={fieldSeverity("main_image_url", d.main_image_url)}>
+        {(c) => (
+          <div className="flex items-start gap-2">
+            <input
+              className={c}
+              value={d.main_image_url}
+              onChange={(e) => set({ main_image_url: e.target.value })}
+            />
+            <Thumb url={d.main_image_url} size={56} />
+          </div>
+        )}
+      </Field>
+
+      <Field label="Short description" severity={fieldSeverity("short_description", d.short_description)}>
+        {(c) => (
+          <textarea
+            rows={2}
+            className={c}
+            value={d.short_description}
+            onChange={(e) => set({ short_description: e.target.value })}
+          />
+        )}
+      </Field>
+
+      <Field label="Description" severity={fieldSeverity("description", d.description)}>
+        {(c) => (
+          <textarea
+            rows={7}
+            className={c}
+            value={d.description}
+            onChange={(e) => set({ description: e.target.value })}
+          />
+        )}
+      </Field>
+
+      <Field
+        label="Supporting images / sources"
+        hint="one URL per line"
+        severity={fieldSeverity("supporting_image_urls", d.supporting_image_urls)}
+      >
+        {(c) => (
+          <textarea
+            rows={3}
+            className={`${c} font-mono`}
+            value={d.supporting_image_urls}
+            onChange={(e) => set({ supporting_image_urls: e.target.value })}
+          />
+        )}
+      </Field>
+
+      {(
+        [
+          ["author", "Author"],
+          ["contributor", "Contributor"],
+          ["artifact_date", "Artifact date"],
+          ["location", "Location"],
+        ] as const
+      ).map(([key, label]) => (
+        <Field key={key} label={label} severity={fieldSeverity(key, d[key])}>
+          {(c) => <input className={c} value={d[key]} onChange={(e) => set({ [key]: e.target.value })} />}
+        </Field>
+      ))}
+
+      <Field label="Coordinates" hint="lat, lng" severity={fieldSeverity("coordinates", d.coordinates)}>
+        {(c) => (
+          <>
+            <div className="flex items-center gap-1">
+              <input
+                className={c}
+                placeholder="10.7629, 106.738"
+                value={d.coordinates}
+                onChange={(e) => set({ coordinates: e.target.value })}
+              />
+              <ToolButton
+                label="Generate GPS"
+                busy={tool === "gps"}
+                disabled={!!tool || !canGeocode(d.category_ids, d.location)}
+                title={
+                  canGeocode(d.category_ids, d.location)
+                    ? "Look up coordinates from name + location (OpenStreetMap)"
+                    : "Only for Architecture artifacts with a location"
+                }
+                onClick={() =>
+                  runTool("gps", async () => {
+                    const r = await generateGps(fetchJson, d.name, d.location);
+                    if (!r) throw new Error("No place found in Vietnam for this name / location");
+                    set({ coordinates: r.coordinates.join(", ") });
+                    setGpsPlace(r.place);
+                  })
+                }
+              />
+            </div>
+            {gpsPlace && <div className="mt-0.5 text-[11px] text-slate-500">Matched: {gpsPlace}</div>}
+          </>
+        )}
+      </Field>
+
+      <Field label="Colors" hint="space separated, e.g. #B91C1C #FACC15" severity={fieldSeverity("colors", d.colors)}>
+        {(c) => (
+          <div className="flex items-center gap-1">
+            <input className={c} value={d.colors} onChange={(e) => set({ colors: e.target.value })} />
+            {(list(d.colors, /\s+/) || []).map((col, i) => (
+              <span key={i} className="h-5 w-5 shrink-0 rounded border border-slate-300" style={{ background: col }} />
+            ))}
+            <ToolButton
+              label="Generate colors"
+              busy={tool === "colors"}
+              disabled={!!tool || !d.main_image_url.trim()}
+              title="5 dominant colours of the main image"
+              onClick={() =>
+                runTool("colors", async () => {
+                  set({ colors: (await generateColors(fetchJson, d.main_image_url)).join(" ") });
+                })
+              }
+            />
+          </div>
+        )}
+      </Field>
+
     </div>
   );
 }

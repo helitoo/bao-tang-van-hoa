@@ -436,7 +436,14 @@ export function EditDialog({
   );
   if (inline) return panel;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 sm:p-4">{panel}</div>
+    // Press on the backdrop closes (onClose asks before dropping unsaved edits);
+    // mousedown, so a text selection dragged out of the panel does not close it
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 sm:p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
+    >
+      {panel}
+    </div>
   );
 }
 
