@@ -25,7 +25,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # Địa chỉ site (canonical, sitemap) và app Vercel (MCP, /api/*): biến repo SITE_URL, API_URL
       SITE_URL: ${{ vars.SITE_URL || format('https://{0}.pages.dev', vars.CLOUDFLARE_PAGES_PROJECT || 'ham-anh-cac') }}
-      API_URL: ${{ vars.API_URL || 'https://haccollection.com' }}
+      API_URL: ${{ vars.API_URL || 'https://app.haccollection.com' }}
       # Chưa có domain riêng (SITE_URL trống): bản thử trên pages.dev không cho Google index
       SITE_NOINDEX: ${{ vars.SITE_URL == '' && '1' || '' }}
     steps:

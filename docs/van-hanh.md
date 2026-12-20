@@ -4,12 +4,23 @@ Hệ thống có hai phần:
 
 | Phần           | Ở đâu                                                               | Gồm gì                                                                                                                                                                                           | Cập nhật bằng                                   |
 | -------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| Site công khai | Cloudflare Pages (`ham-anh-cac.pages.dev`, sau này là domain riêng) | HTML tĩnh: mỗi hiện vật một trang, bộ sưu tập, tìm kiếm, bản đồ…                                                                                                                                 | Workflow **Publish site (Cloudflare Pages)**    |
-| App Next       | Vercel (`haccollection.com`)                                        | Chỉ `/admin` và `/api/*` (MCP, `/api/artifacts`, `/api/export`, `/api/contribute`). Mọi URL công khai cũ (`/`, `/vi/...`, `/en/...`, `sitemap.xml`, `llms*.txt`) chuyển hướng 301 sang site tĩnh | Workflow **Deploy (main) to Vercel Production** |
+| Site công khai | Cloudflare Pages (`haccollection.com`; `ham-anh-cac.pages.dev`)     | HTML tĩnh: mỗi hiện vật một trang, bộ sưu tập, tìm kiếm, bản đồ…                                                                                                                                 | Workflow **Publish site (Cloudflare Pages)**    |
+| App Next       | Vercel (`app.haccollection.com`; `btvh.vercel.app`)                 | Chỉ `/admin` và `/api/*` (MCP, `/api/artifacts`, `/api/export`, `/api/contribute`). Mọi URL công khai cũ (`/`, `/vi/...`, `/en/...`, `sitemap.xml`, `llms*.txt`) chuyển hướng 301 sang site tĩnh | Workflow **Deploy (main) to Vercel Production** |
 
 Dữ liệu nằm trong Supabase. Tìm kiếm, Đã lưu và Ngẫu nhiên trên site tĩnh gọi thẳng các RPC công khai của Supabase (`search_artifacts`, `artifact_cards`, `random_artifact_id`) bằng publishable key.
 
-Địa chỉ site tĩnh do biến repo `SITE_URL` (GitHub, cho build) và biến môi trường `SITE_URL` (Vercel, cho redirect và CORS) quyết định; mặc định `https://ham-anh-cac.pages.dev`. Hai giá trị phải giống nhau.
+Địa chỉ site tĩnh do biến repo `SITE_URL` (GitHub, cho build) và biến môi trường `SITE_URL` (Vercel, cho redirect và CORS) quyết định. Hai giá trị phải giống nhau, hiện là `https://haccollection.com`. Nếu biến GitHub để trống, build dùng `https://ham-anh-cac.pages.dev` và gắn `noindex`.
+
+Địa chỉ app Vercel do biến repo `API_URL` quyết định, mặc định `https://app.haccollection.com`. Site tĩnh dùng nó cho form Đóng góp, nút tải dữ liệu và link MCP; workflow Publish dùng nó để gọi `/api/admin/revalidate`. `btvh.vercel.app` vẫn chạy song song, để connector MCP cũ không hỏng.
+
+### Domain
+
+DNS của `haccollection.com` do Cloudflare quản lý (nameserver đặt ở iNet, nơi mua domain).
+
+| Bản ghi | Trỏ tới | Ghi chú |
+| --- | --- | --- |
+| `haccollection.com`, `www` | Project Pages, thêm ở Pages, Custom domains | Redirect Rule chuyển `www` về domain gốc (301, giữ query string) |
+| `app` (CNAME) | Giá trị Vercel đưa ở Project, Settings, Domains | **DNS only** (đám mây xám) để Vercel tự cấp SSL |
 
 ## Sửa dữ liệu và phát hành
 
@@ -41,8 +52,8 @@ GitHub, Settings, Secrets and variables, Actions:
 | `CLOUDFLARE_ACCOUNT_ID`                    | secret             |                                                                                                                   |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | secret             | Build đọc dữ liệu. Key cũng được nhúng vào JS của site, việc này an toàn vì RLS chỉ cho đọc                       |
 | `CLOUDFLARE_PAGES_PROJECT`                 | variable, tùy chọn | Tên project Pages, mặc định `ham-anh-cac`                                                                         |
-| `SITE_URL`                                 | variable           | Địa chỉ site tĩnh, ví dụ `https://ham-anh-cac.pages.dev`. Để trống thì build gắn `noindex` (chỉ dùng cho bản thử) |
-| `API_URL`                                  | variable, tùy chọn | App Vercel, mặc định `https://haccollection.com`                                                                  |
+| `SITE_URL`                                 | variable           | Địa chỉ site tĩnh, `https://haccollection.com`. Để trống thì build gắn `noindex` (chỉ dùng cho bản thử) |
+| `API_URL`                                  | variable, tùy chọn | App Vercel, mặc định `https://app.haccollection.com`                                                                |
 | `REVALIDATE_SECRET`                        | secret             | Chuỗi ngẫu nhiên (16+ ký tự), bước làm mới cache API. Phải trùng biến môi trường `REVALIDATE_SECRET` trên Vercel  |
 
 Vercel, Settings, Environment Variables (Production): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ADMIN_SESSION_SECRET`, `REVALIDATE_SECRET`, `SITE_URL`, `NEXT_PUBLIC_SITE_URL`. Đổi biến xong phải deploy lại Vercel.

@@ -49,7 +49,7 @@ import SupportingPage from "./views/supporting";
 import NotFound from "./views/notFound";
 
 const OUT = path.resolve(process.env.SITE_OUT || "site-out");
-const API = process.env.NEXT_PUBLIC_API_URL || "https://haccollection.com";
+const API = process.env.NEXT_PUBLIC_API_URL || "https://app.haccollection.com";
 // Cloudflare Pages Free: 20,000 files, 25 MiB per file
 const FILE_WARN = 18_000;
 const FILE_MAX = 19_500;

@@ -1,7 +1,7 @@
 /**
  * Public MCP server: lets the visitor's own AI agent (Claude, ChatGPT,
  * Cursor...) search and read the archive. Add this URL as a connector:
- *   https://haccollection.com/api/mcp
+ *   https://app.haccollection.com/api/mcp
  * Read-only, no login. See lib/mcp/.
  */
 
