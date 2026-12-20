@@ -94,7 +94,7 @@ The "similar artifacts" block on the artifact page uses a separate, simpler rank
 
 ### MCP server (bring your own AI)
 
-The site calls no LLM. Instead, `/api/mcp` is a public, read-only [MCP](https://modelcontextprotocol.io) server: visitors add `https://haccollection.com/api/mcp` as a connector in their own agent (Claude, ChatGPT, Cursor, Claude Code...), and that agent searches and reads the archive with these tools (`lib/mcp/tools.ts`):
+The site calls no LLM. Instead, `/api/mcp` is a public, read-only [MCP](https://modelcontextprotocol.io) server: visitors add `https://app.haccollection.com/api/mcp` as a connector in their own agent (Claude, ChatGPT, Cursor, Claude Code...), and that agent searches and reads the archive with these tools (`lib/mcp/tools.ts`):
 
 - `open_url`: the data behind any link of the site (artifact, collection, collection list, `/search?...` with its filters, map, home). Visitors can simply paste a link into the chat.
 - `search_artifacts` (query, OR `keywords`, AND `categories`, colors, paging), `get_artifact` (full record + collections + similar), `list_collections`, `get_collection`, `list_categories` (ids, counts, preset colors), `get_map_artifacts` (optional bounding box), `get_site_stats`.
@@ -117,7 +117,7 @@ Then create the file `.env` at the root (see the comments in `.env` for where to
 3. `SUPABASE_SECRET_KEY`: Secret key, used only by `app/api/admin/*` and `app/api/contribute`.
 4. `ADMIN_SESSION_SECRET`: Random string (16+ characters) signing admin sessions.
 5. `REVALIDATE_SECRET`: Random string (16+ characters) protecting `POST /api/admin/revalidate`. Same value as the GitHub secret of the same name.
-6. `SITE_URL`: Static site address, for redirects and CORS (default `https://ham-anh-cac.pages.dev`).
+6. `SITE_URL`: Static site address, for redirects and CORS (default `https://haccollection.com`).
 7. `NEXT_PUBLIC_SITE_URL`: Site address used in MCP links and as the static build's default `SITE_URL`.
 8. `MCP_IP_PER_MINUTE` (optional): tool calls allowed per IP per minute on `/api/mcp` (60).
 

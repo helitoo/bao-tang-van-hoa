@@ -3,7 +3,7 @@ import path from "path";
 
 // The public site is static, on Cloudflare Pages (site/, docs/van-hanh.md).
 // This app only serves /admin and /api/*; every old public URL redirects there.
-const SITE_URL = (process.env.SITE_URL || "https://ham-anh-cac.pages.dev").replace(/\/$/, "");
+const SITE_URL = (process.env.SITE_URL || "https://haccollection.com").replace(/\/$/, "");
 const LOCALES = "vi|en|fr|zh|ja|ko";
 
 const nextConfig: NextConfig = {

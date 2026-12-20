@@ -17,7 +17,7 @@ const SITE = (
   process.env.NEXT_PUBLIC_SITE_URL ||
   "https://haccollection.com"
 ).replace(/\/$/, "");
-const API = (process.env.API_URL || "https://haccollection.com").replace(
+const API = (process.env.API_URL || "https://app.haccollection.com").replace(
   /\/$/,
   "",
 );

@@ -14,7 +14,7 @@ Biến môi trường:
 | Biến       | Ý nghĩa                                                      | Mặc định                    |
 | ---------- | ------------------------------------------------------------ | --------------------------- |
 | `SITE_URL` | Địa chỉ site tĩnh (canonical, sitemap, OG)                   | `NEXT_PUBLIC_SITE_URL`      |
-| `API_URL`  | App Next trên Vercel (MCP, `/api/export`, `/api/contribute`) | `https://haccollection.com` |
+| `API_URL`  | App Next trên Vercel (MCP, `/api/export`, `/api/contribute`) | `https://app.haccollection.com` |
 
 ## Cách chạy
 

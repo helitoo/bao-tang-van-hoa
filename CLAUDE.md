@@ -7,7 +7,7 @@
 - Một kho lưu trữ số các hiện vật văn hóa và lịch sử Việt Nam. Tên và mô tả hiện vật luôn bằng tiếng Việt.
 - Dữ liệu lưu trong Supabase (Postgres). Hệ thống có hai phần:
   - **Site công khai:** HTML tĩnh trên Cloudflare Pages, sinh ra bởi `site/` (`npm run site:build`). Chỉ có tiếng Việt (`site/shims/lang.ts`). Tìm kiếm, Đã lưu và Ngẫu nhiên gọi RPC công khai của Supabase từ trình duyệt.
-  - **App Next.js 16 (App Router)** trên gói miễn phí của Vercel (`haccollection.com`): chỉ còn `/admin` và `/api/*`. Mọi URL công khai cũ chuyển hướng 301 sang site tĩnh (`next.config.ts`).
+  - **App Next.js 16 (App Router)** trên gói miễn phí của Vercel (`app.haccollection.com`, trước đây `btvh.vercel.app`): chỉ còn `/admin` và `/api/*`. Mọi URL công khai cũ chuyển hướng 301 sang site tĩnh (`next.config.ts`).
 - README giải thích các tầng cache và thuật toán tìm kiếm. `docs/van-hanh.md` là hướng dẫn vận hành (phát hành, deploy, secret, hạn mức, sự cố). `site/README.md` mô tả bộ sinh site.
 - Trang web không gọi LLM nào. `/api/mcp` là một máy chủ MCP công khai, chỉ đọc (`lib/mcp/`): agent của người truy cập tự suy luận, còn máy chủ chỉ tra cứu và trả về các liên kết trang để trích dẫn.
 - Thư viện tham khảo gồm khoảng 60% tiếng Pháp và 40% tiếng Việt. Chữ Hán chỉ xuất hiện như chú thích phụ, không bao giờ là ngôn ngữ chính của một cuốn sách. Mọi tính năng xử lý văn bản (tìm kiếm, OCR, chuẩn hóa) phải hoạt động với tiếng Pháp và với tiếng Việt gõ có dấu hoặc không dấu.
