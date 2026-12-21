@@ -34,7 +34,7 @@ Trước khi sửa một hàm, component, route, bảng, cột, kiểu dữ li�
 
 1. Tìm mọi nơi dùng nó: import, lời gọi, route gọi tới, component render ra, và các file cấu hình liên quan. Dùng tìm kiếm trong repo theo tên, không đoán.
 2. Với dữ liệu: kiểm tra mọi nơi đọc hoặc ghi cột đó, gồm `/admin`, `app/api/*`, `lib/exportData/` (CSV, TXT), `/api/export`, `lib/mcp/` và các trang hiển thị. Nếu đổi schema, thêm migration trong `supabase/migrations/` và kiểm tra RLS còn đúng.
-3. Với giao diện: site tĩnh dùng `site/views`, `site/components` và một phần `components/`, render bằng `site/build.tsx` với `site/shims/` thay cho `next/*`. Kiểm tra chuỗi trong `lib/messages/` (site chỉ render `vi.json`; các file ngôn ngữ khác vẫn còn trong repo), metadata, sitemap và `llms*.txt` do `site/build.tsx` sinh ra, và các trang dùng chung component đó. Chạy `npm run site:build` để chắc build vẫn qua.
+3. Với giao diện: site tĩnh dùng `site/views`, `site/components` và một phần `components/`, render bằng `site/build.tsx` với `site/shims/` thay cho `next/*`. Kiểm tra chuỗi trong `lib/messages/` (chỉ còn `vi.json`), metadata, sitemap và `llms*.txt` do `site/build.tsx` sinh ra, và các trang dùng chung component đó. Chạy `npm run site:build` để chắc build vẫn qua.
 4. Với cache: site tĩnh chỉ đổi khi chạy workflow Publish. Phía Vercel, Data Cache (`lib/serverArtifacts.ts`, tag `artifacts` / `collections`) phục vụ MCP, `/api/artifacts`, `/api/export`, và được làm mới ở bước cuối của workflow Publish. Xác định dữ liệu bạn đổi nằm ở tầng nào và mỗi lần làm mới tốn bao nhiêu lần ghi.
 5. Với MCP: nếu đổi đầu ra của tool, kiểm tra agent bên ngoài có còn dùng đúng trường (đặc biệt là `url` để trích dẫn) không.
 6. Với tài liệu: xem mục "Tài liệu đi cùng code" bên dưới.

@@ -583,7 +583,8 @@ export const CATEGORY_ID = Object.fromEntries(
 
 /**
  * Era category id -> [first, last] century, BC < 0; -2 = Cổ đại ("Trước TK 1 TCN").
- * Same table as the backfill in supabase/migrations/20261222000000_split_author_date.sql.
+ * Same table as the backfill in supabase/migrations/20261222000000_split_author_date.sql
+ * (Nhà Mạc corrected to TK 16 - 17 by 20261222000002_fix_mac_era.sql).
  */
 const ERA_CENTURIES: Record<number, [number, number]> = {
   26: [-2, -2], // Cổ đại
@@ -593,7 +594,7 @@ const ERA_CENTURIES: Record<number, [number, number]> = {
   30: [13, 15], // Nhà Trần
   31: [15, 15], // Nhà Hồ
   32: [15, 16], // Nhà Lê sơ
-  33: [15, 15], // Nhà Mạc
+  33: [16, 17], // Nhà Mạc
   34: [16, 19], // Nhà Lê trung hưng
   35: [19, 19], // Nhà Tây sơn
   36: [19, 20], // Nhà Nguyễn
