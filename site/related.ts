@@ -29,7 +29,7 @@ export function relatedForAll(
   };
   artifacts.forEach((a, i) => {
     for (const c of new Set(a.categories)) push(byCat, c, i);
-    if (a.artifact_date) push(byDate, a.artifact_date, i);
+    if (a.original_date) push(byDate, a.original_date, i);
     for (const c of new Set(a.collections || [])) push(byCol, c, i);
   });
 
@@ -74,7 +74,7 @@ export function relatedForAll(
       }
     };
     for (const c of new Set(target.categories)) add(byCat.get(c), 2);
-    if (target.artifact_date) add(byDate.get(target.artifact_date), 1);
+    if (target.original_date) add(byDate.get(target.original_date), 1);
 
     let shortlist: number[];
     if (touched.length <= SHORTLIST) {

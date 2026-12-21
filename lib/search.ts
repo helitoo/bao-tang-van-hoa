@@ -107,8 +107,11 @@ type FieldKey =
   | "short_description"
   | "categories"
   | "location"
-  | "author"
-  | "artifact_date"
+  | "original_author"
+  | "photographer"
+  | "archive"
+  | "original_date"
+  | "publish_date"
   | "description"
   | "keywords";
 
@@ -118,8 +121,11 @@ const FIELD_WEIGHTS: Record<FieldKey, number> = {
   short_description: 5,
   categories: 4,
   location: 3,
-  author: 2,
-  artifact_date: 2,
+  original_author: 2,
+  photographer: 2,
+  archive: 2,
+  original_date: 2,
+  publish_date: 2,
   // Descriptions are written to carry the searchable keywords, so a match
   // there counts as much as a category match (only the best match per field
   // counts, so a long description is not favoured just for its length).

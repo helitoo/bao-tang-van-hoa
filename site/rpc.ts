@@ -21,7 +21,7 @@ export type CardRow = {
   name: string;
   short_description: string | null;
   main_image_url: string;
-  artifact_date: string | null;
+  original_date: string | null;
   categories: number[];
   total?: number;
 };
@@ -33,6 +33,6 @@ export function toSummary(r: CardRow) {
     short_description: r.short_description || "",
     categories: r.categories,
     main_image: r.main_image_url,
-    artifact_date: r.artifact_date || "",
+    original_date: r.original_date || "",
   };
 }

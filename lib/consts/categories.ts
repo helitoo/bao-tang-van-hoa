@@ -582,6 +582,37 @@ export const CATEGORY_ID = Object.fromEntries(
 ) as Record<string, number>;
 
 /**
+ * Era category id -> [first, last] century, BC < 0; -2 = Cổ đại ("Trước TK 1 TCN").
+ * Same table as the backfill in supabase/migrations/20261222000000_split_author_date.sql.
+ */
+const ERA_CENTURIES: Record<number, [number, number]> = {
+  26: [-2, -2], // Cổ đại
+  27: [2, 19], // Champa
+  28: [10, 10], // Thời kỳ độc lập sau Bắc thuộc
+  29: [11, 13], // Nhà Lý
+  30: [13, 15], // Nhà Trần
+  31: [15, 15], // Nhà Hồ
+  32: [15, 16], // Nhà Lê sơ
+  33: [15, 15], // Nhà Mạc
+  34: [16, 19], // Nhà Lê trung hưng
+  35: [19, 19], // Nhà Tây sơn
+  36: [19, 20], // Nhà Nguyễn
+  37: [-1, 10], // Bắc thuộc
+  38: [20, 20], // Pháp thuộc
+};
+
+/** Default original date from the era categories: earliest start to latest end ("" if none). */
+export function eraDate(categoryIds: number[]): string {
+  const spans = categoryIds.map((id) => ERA_CENTURIES[id]).filter(Boolean);
+  if (spans.length === 0) return "";
+  const s = Math.min(...spans.map((x) => x[0]));
+  const e = Math.max(...spans.map((x) => x[1]));
+  const start = s < -1 ? "Trước TK 1 TCN" : s < 0 ? `TK ${-s} TCN` : `TK ${s}`;
+  if (s === e) return start;
+  return s < 0 ? `${start} - TK ${e} CN` : `TK ${s} - ${e}`;
+}
+
+/**
  * Parses a category from a URL / API parameter. Accepts the numeric id ("14")
  * and, for backward compatibility, the legacy code ("kt").
  */

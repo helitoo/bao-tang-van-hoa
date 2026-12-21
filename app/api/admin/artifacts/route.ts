@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
 const PAGE = 1000; // PostgREST max-rows
 const SELECT = `
   id, created_at, updated_at, name, short_description, description, main_image_url,
-  supporting_image_urls, author, contributor, artifact_date, location,
+  supporting_image_urls, original_author, photographer, archive, contributor,
+  original_date, publish_date, location,
   coordinates, colors, status,
   artifact_category ( category_id ),
   artifact_collection ( collection_id )
@@ -69,7 +70,7 @@ const filledList = (q: Query, ...cols: string[]) =>
 // Severity needs artifact_category in the select (it is, in SELECT): no row = no category
 const notRed = (q: Query) => filledText(q, "name", "main_image_url").not("artifact_category", "is", null);
 const notOrange = (q: Query) => filledText(notRed(q), "short_description", "description");
-const PINK_TEXT = ["author", "contributor", "artifact_date", "location"];
+const PINK_TEXT = ["archive", "contributor", "original_date", "location"];
 const PINK_LISTS = ["coordinates", "colors", "supporting_image_urls"];
 
 function bySeverity(q: Query, severity: string): Query {
@@ -239,9 +240,12 @@ export async function POST(request: NextRequest) {
     description: text(body.description),
     main_image_url: text(body.main_image_url),
     supporting_image_urls: textList(body.supporting_image_urls),
-    author: text(body.author),
+    original_author: text(body.original_author),
+    photographer: text(body.photographer),
+    archive: text(body.archive),
     contributor: text(body.contributor),
-    artifact_date: text(body.artifact_date),
+    original_date: text(body.original_date),
+    publish_date: text(body.publish_date),
     location: text(body.location),
     coordinates,
     colors: textList(body.colors),

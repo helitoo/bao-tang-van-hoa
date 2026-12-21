@@ -14,9 +14,12 @@ export type Artifact = {
   supporting_images?: string[];
   sources?: string[];
   source_url?: string;
-  author: string;
+  original_author: string;
+  photographer: string;
+  archive: string;
   contributor: string;
-  artifact_date: string;
+  original_date: string;
+  publish_date: string;
   /** ISO timestamp from Supabase (artifacts.created_at) */
   created_at?: string;
   public_date: string; // dd/mm/yyyy, derived from created_at
@@ -29,13 +32,13 @@ export type Artifact = {
 /** The fields an ArtifactCard needs; what list pages send to the browser. */
 export type ArtifactSummary = Pick<
   Artifact,
-  "id" | "name" | "short_description" | "categories" | "main_image" | "artifact_date"
+  "id" | "name" | "short_description" | "categories" | "main_image" | "original_date"
 >;
 
 /** One marker on /map. */
 export type MapArtifact = Pick<
   Artifact,
-  "id" | "name" | "short_description" | "main_image" | "artifact_date" | "location"
+  "id" | "name" | "short_description" | "main_image" | "original_date" | "location"
 > & { coords: [number, number] };
 
 export type Collection = {
@@ -81,8 +84,11 @@ export type IndexArtifact = Pick<
   | "description"
   | "categories"
   | "main_image"
-  | "author"
-  | "artifact_date"
+  | "original_author"
+  | "photographer"
+  | "archive"
+  | "original_date"
+  | "publish_date"
   | "location"
   | "colors"
 >;

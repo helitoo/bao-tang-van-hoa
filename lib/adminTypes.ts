@@ -15,9 +15,12 @@ export interface AdminArtifact {
   description: string | null;
   main_image_url: string | null;
   supporting_image_urls: string[] | null;
-  author: string | null;
+  original_author: string | null;
+  photographer: string | null;
+  archive: string | null;
   contributor: string | null;
-  artifact_date: string | null;
+  original_date: string | null;
+  publish_date: string | null;
   location: string | null;
   coordinates: number[] | null;
   colors: string[] | null;
@@ -46,9 +49,9 @@ export function artifactSeverity(a: AdminArtifact): Severity {
   if (isEmpty(a.name) || isEmpty(a.main_image_url) || a.category_ids.length === 0) return "red";
   if (isEmpty(a.short_description) || isEmpty(a.description)) return "orange";
   const others = [
-    a.author,
+    a.archive,
     a.contributor,
-    a.artifact_date,
+    a.original_date,
     a.location,
     a.coordinates,
     a.colors,

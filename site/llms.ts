@@ -95,9 +95,9 @@ Cập nhật: ${updated.slice(0, 10)}
 ## [${a.id}] ${a.name}
 - **Mã hiện vật (ID):** ${a.id}
 - **URL chi tiết:** ${baseUrl}/artifact/${a.id}${sourceUrl ? `\n- **Nguồn gốc / Bảo tàng gốc:** ${sourceUrl}` : ""}
-- **Thời đại / Niên đại:** ${a.artifact_date || "Chưa rõ"}
+- **Niên đại gốc:** ${a.original_date || "Chưa rõ"}${a.publish_date ? `\n- **Ngày xuất bản:** ${a.publish_date}` : ""}
 - **Địa điểm / Xuất xứ:** ${a.location || "Việt Nam"}
-- **Tác giả / Nghệ nhân:** ${a.author || "Khuyết danh"}
+- **Bởi:** ${a.original_author || "Khuyết danh"}${a.photographer ? `\n- **Chụp:** ${a.photographer}` : ""}${a.archive ? `\n- **Lưu tại:** ${a.archive}` : ""}
 - **Danh mục / Phân loại:** ${catNames || (a.categories || []).join(", ")}
 - **Hình ảnh:** ${a.main_image}
 - **Mô tả:** ${desc}

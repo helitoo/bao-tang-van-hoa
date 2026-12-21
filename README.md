@@ -79,7 +79,7 @@ score = Σ over query words ( best match quality × field weight × IDF(word) )
       + name bonus     (name equals / starts with the whole query)
 ```
 
-- Field weights: name 10, short description 5, categories 4, description 4, location 3, author 2, era 2. Descriptions are written to carry searchable keywords, so a description match counts as much as a category match. Only the best match per field counts, so a long description does not score higher just because it is long.
+- Field weights: name 10, short description 5, categories 4, description 4, location 3, original author / photographer / archive 2, original date / publish date 2. Descriptions are written to carry searchable keywords, so a description match counts as much as a category match. Only the best match per field counts, so a long description does not score higher just because it is long.
 - IDF = `log(1 + N / (df + 1))`: rare words count more than common ones (_trống_ > _đồng_).
 
 **5. Filtering**
@@ -97,7 +97,7 @@ The "similar artifacts" block on the artifact page uses a separate, simpler rank
 The site calls no LLM. Instead, `/api/mcp` is a public, read-only [MCP](https://modelcontextprotocol.io) server: visitors add `https://app.haccollection.com/api/mcp` as a connector in their own agent (Claude, ChatGPT, Cursor, Claude Code...), and that agent searches and reads the archive with these tools (`lib/mcp/tools.ts`):
 
 - `open_url`: the data behind any link of the site (artifact, collection, collection list, `/search?...` with its filters, map, home). Visitors can simply paste a link into the chat.
-- `search_artifacts` (query, OR `keywords`, AND `categories`, colors, paging), `get_artifact` (full record + collections + similar), `list_collections`, `get_collection`, `list_categories` (ids, counts, preset colors), `get_map_artifacts` (optional bounding box), `get_site_stats`.
+- `search_artifacts` (query, OR `keywords`, AND `categories`, colors, paging), `get_artifact` (full record + collections + similar; credits are `original_author`, `photographer`, `archive`, dates are `original_date` (the artifact itself) and `publish_date` (the drawing / photo / publication)), `list_collections`, `get_collection`, `list_categories` (ids, counts, preset colors), `get_map_artifacts` (optional bounding box), `get_site_stats`.
 - Resources `hac://guide` and `hac://categories`.
 
 Transport: Streamable HTTP, stateless, plain JSON answers (`lib/mcp/server.ts`, no SDK). Data comes from the Data Cache described in [Data & caching](#data--caching). Tool calls are rate limited per IP and per server instance (`MCP_IP_PER_MINUTE`, 60 by default). Every result carries the page `url` so agents can cite it. The static site's home page has a "connect your AI" section, and its `/llms.txt` advertises the endpoint.
