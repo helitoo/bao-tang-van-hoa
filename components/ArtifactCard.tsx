@@ -52,7 +52,7 @@ export default function ArtifactCard({
       <div className="overflow-hidden relative flex items-center justify-center aspect-square">
         <SkeletonImage
           src={getImgUrl(item.main_image, 500)}
-          alt={`${item.name}${item.artifact_date ? ` (${item.artifact_date})` : ""} - Hiện vật Hàm Anh Các`}
+          alt={`${item.name}${item.original_date ? ` (${item.original_date})` : ""} - Hiện vật Hàm Anh Các`}
           loading="lazy"
           decoding="async"
           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"

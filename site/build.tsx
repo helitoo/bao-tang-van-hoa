@@ -257,7 +257,7 @@ const pageMeta = (p: string): Meta => ({ ...PAGE_META[p], path: p });
 
 function artifactMeta(a: Artifact): Meta {
   return {
-    title: `${a.name} (${a.artifact_date || "Cổ vật di sản"})`,
+    title: `${a.name} (${a.original_date || "Cổ vật di sản"})`,
     description:
       a.short_description || a.description?.slice(0, 160) || dict.footer_desc,
     path: `/artifact/${a.id}`,
@@ -265,7 +265,7 @@ function artifactMeta(a: Artifact): Meta {
     type: "article",
     keywords: [
       a.name,
-      a.artifact_date,
+      a.original_date,
       a.location,
       ...(a.categories || []).map((id) => getCategoryName(id, "vi")),
       "di sản văn hóa Việt Nam",

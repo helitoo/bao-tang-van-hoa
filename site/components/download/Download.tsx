@@ -13,8 +13,11 @@ const defaultCheckedHeaders: string[] = [
   "short_description",
   "description",
   "categories",
-  "author",
-  "artifact_date",
+  "original_author",
+  "photographer",
+  "archive",
+  "original_date",
+  "publish_date",
   "location",
 ];
 

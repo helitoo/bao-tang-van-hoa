@@ -35,6 +35,7 @@ Lưu ý: tìm kiếm trên site tĩnh gọi RPC của Supabase, tức là đọc
 
 - **Đổi giao diện site** (`site/`, `components/`, `app/[locale]/**` mà `site/views` dùng tới): merge PR, rồi chạy **Publish site**. Các trang có HTML khác sẽ được tải lên lại.
 - **Đổi admin, MCP hoặc API:** merge PR, rồi chạy **Deploy (main) to Vercel Production**.
+- **Đổi schema** (`supabase/migrations/`): merge PR, chạy `supabase migration list --remote` để chắc chỉ còn migration mới đang chờ, rồi `supabase db push`. Sau đó mới Deploy Vercel và Publish. Migration xóa cột cũ thì đặt trong một PR riêng và chỉ push sau khi Deploy và Publish xong, vì code cũ còn đọc các cột đó (ví dụ `20261220000000_drop_keywords.sql`, `20261222000001_drop_author_date.sql`).
 - Không cần làm gì thêm: workflow **Keep Supabase awake** tự gọi Supabase mỗi thứ Hai, để project Free không bị tạm dừng sau 7 ngày không có truy vấn.
 
 ## Quay lại bản trước

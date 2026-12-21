@@ -55,9 +55,12 @@ const ARTIFACT_SELECT = `
   short_description,
   description,
   supporting_image_urls,
-  author,
+  original_author,
+  photographer,
+  archive,
   contributor,
-  artifact_date,
+  original_date,
+  publish_date,
   location,
   coordinates,
   colors,
@@ -73,9 +76,12 @@ type ArtifactRow = {
   short_description: string | null;
   description: string | null;
   supporting_image_urls: string[] | null;
-  author: string | null;
+  original_author: string | null;
+  photographer: string | null;
+  archive: string | null;
   contributor: string | null;
-  artifact_date: string | null;
+  original_date: string | null;
+  publish_date: string | null;
   location: string | null;
   coordinates: (number | string)[] | null;
   colors: string[] | null;
@@ -122,9 +128,12 @@ function mapArtifact(row: ArtifactRow): Artifact {
     supporting_images: supportingImages,
     sources: sources.length > 0 ? sources : undefined,
     source_url: sources[0],
-    author: row.author || "",
+    original_author: row.original_author || "",
+    photographer: row.photographer || "",
+    archive: row.archive || "",
     contributor: row.contributor || "",
-    artifact_date: row.artifact_date || "",
+    original_date: row.original_date || "",
+    publish_date: row.publish_date || "",
     created_at: row.created_at,
     public_date: toPublicDate(row.created_at),
     location: row.location || "",
@@ -350,7 +359,7 @@ export function toArtifactSummary(a: Artifact): ArtifactSummary {
     short_description: a.short_description,
     categories: a.categories,
     main_image: a.main_image,
-    artifact_date: a.artifact_date,
+    original_date: a.original_date,
   };
 }
 
@@ -463,7 +472,7 @@ export function toMapArtifacts(artifacts: Artifact[]): MapArtifact[] {
       name: a.name,
       short_description: a.short_description,
       main_image: a.main_image,
-      artifact_date: a.artifact_date,
+      original_date: a.original_date,
       location: a.location,
       coords,
     });
@@ -579,7 +588,7 @@ export async function getRelatedArtifactsServer(
       let overlap = 0;
       for (const c of a.categories) if (targetCats.has(c)) overlap++;
       const era =
-        artifact.artifact_date && a.artifact_date === artifact.artifact_date ? 1 : 0;
+        artifact.original_date && a.original_date === artifact.original_date ? 1 : 0;
       return { a, score: overlap * 2 + era };
     })
     .sort((x, y) => y.score - x.score)

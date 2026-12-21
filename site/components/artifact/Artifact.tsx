@@ -201,7 +201,7 @@ export default function Artifact({
                     wrapperClassName="flex items-center justify-center"
                     loadingClassName="min-h-[320px]"
                     fetchPriority="high"
-                    alt={`${artifact.name}${artifact.artifact_date ? ` (${artifact.artifact_date})` : ""} tại ${artifact.location || "Việt Nam"} - Hàm Anh Các`}
+                    alt={`${artifact.name}${artifact.original_date ? ` (${artifact.original_date})` : ""} tại ${artifact.location || "Việt Nam"} - Hàm Anh Các`}
                     decoding="async"
                     className="max-w-full max-h-[500px] object-contain cursor-pointer rounded-xs"
                     fallbackClassName="max-h-40 opacity-60"
@@ -375,42 +375,36 @@ export default function Artifact({
 
                   {/* Other infors */}
                   <div className="grid grid-cols-2 gap-4 text-[13px] bg-white dark:bg-stone-800/50 p-6 border border-stone-200 dark:border-stone-700">
-                    <div className="space-y-1">
-                      <span className="block text-stone-400 dark:text-stone-500 font-extralight uppercase text-[9px] tracking-widest">
-                        {dict.artifact_date}
-                        <TooltipIcon text={dict.tooltip_date} />
-                      </span>
-                      <span className="font-bold text-stone-800 dark:text-stone-200 leading-tight block">
-                        {renderOrPlaceholder(artifact.artifact_date)}
-                      </span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="block text-stone-400 dark:text-stone-500 font-extralight uppercase text-[9px] tracking-widest">
-                        {dict.artifact_location}
-                        <TooltipIcon text={dict.tooltip_location} />
-                      </span>
-                      <span className="font-bold text-stone-800 dark:text-stone-200 leading-tight block">
-                        {renderOrPlaceholder(artifact.location)}
-                      </span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="block text-stone-400 dark:text-stone-500 font-extralight uppercase text-[9px] tracking-widest">
-                        {dict.artifact_author}
-                        <TooltipIcon text={dict.tooltip_author} />
-                      </span>
-                      <span className="font-bold text-stone-800 dark:text-stone-200 leading-tight block">
-                        {renderOrPlaceholder(artifact.author)}
-                      </span>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="block text-stone-400 dark:text-stone-500 font-extralight uppercase text-[9px] tracking-widest">
-                        {dict.artifact_contributor}
-                        <TooltipIcon text={dict.tooltip_contributor} />
-                      </span>
-                      <span className="font-bold text-stone-800 dark:text-stone-200 leading-tight block">
-                        {renderOrPlaceholder(artifact.contributor)}
-                      </span>
-                    </div>
+                    {(
+                      [
+                        // Left: who made / photographed / keeps it. Right: when, where, who added it.
+                        [
+                          ["original_author", artifact.original_author],
+                          ["photographer", artifact.photographer],
+                          ["archive", artifact.archive],
+                        ],
+                        [
+                          ["original_date", artifact.original_date],
+                          ["publish_date", artifact.publish_date],
+                          ["location", artifact.location],
+                          ["contributor", artifact.contributor],
+                        ],
+                      ] as const
+                    ).map((column, i) => (
+                      <div key={i} className="space-y-4">
+                        {column.map(([key, value]) => (
+                          <div key={key} className="space-y-1">
+                            <span className="block text-stone-400 dark:text-stone-500 font-extralight uppercase text-[9px] tracking-widest">
+                              {dict[`artifact_${key}`]}
+                              <TooltipIcon text={dict[`tooltip_${key}`]} />
+                            </span>
+                            <span className="font-bold text-stone-800 dark:text-stone-200 leading-tight block">
+                              {renderOrPlaceholder(value)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
                   </div>
 
                   <div className="space-y-4">

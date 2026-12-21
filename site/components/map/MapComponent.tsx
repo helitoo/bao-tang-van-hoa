@@ -196,7 +196,7 @@ export default function MapComponent({ locale, dict, artifacts }: MapComponentPr
             <h4 class="font-bold text-sm text-stone-900 dark:text-stone-100 line-clamp-2 leading-tight">${item.name}</h4>
             <div class="flex items-center gap-1 text-[11px] text-stone-500 dark:text-stone-400 mt-1">
               <span>📍 ${item.location || "Việt Nam"}</span>
-              ${item.artifact_date ? `<span class="opacity-40">•</span><span>${item.artifact_date}</span>` : ""}
+              ${item.original_date ? `<span class="opacity-40">•</span><span>${item.original_date}</span>` : ""}
             </div>
             ${item.short_description ? `<p class="text-[11px] text-stone-600 dark:text-stone-400 line-clamp-2 mt-1.5 italic">${item.short_description}</p>` : ""}
             <a href="/${locale}/artifact/${item.id}" style="color: #ffffff !important;" class="mt-3 block w-full text-center py-1.5 bg-viet-red text-white text-xs font-bold rounded hover:opacity-90 transition-opacity no-underline">
@@ -581,9 +581,9 @@ export default function MapComponent({ locale, dict, artifacts }: MapComponentPr
                       <span>📍</span>
                       <span className="truncate">{item.location || "Việt Nam"}</span>
                     </p>
-                    {item.artifact_date && (
+                    {item.original_date && (
                       <span className="inline-block text-[10px] text-stone-400 dark:text-stone-500 mt-1">
-                        {item.artifact_date}
+                        {item.original_date}
                       </span>
                     )}
                   </div>

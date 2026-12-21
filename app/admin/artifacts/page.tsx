@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "react-toastify";
 
-import { CATEGORY_GROUPS } from "@/lib/consts/categories";
+import { CATEGORY_GROUPS, eraDate } from "@/lib/consts/categories";
 import {
   ARTIFACT_STATUSES,
   fieldSeverity,
@@ -47,9 +47,12 @@ type Form = {
   description: string;
   main_image_url: string;
   supporting_image_urls: string; // one per line
-  author: string;
+  original_author: string;
+  photographer: string;
+  archive: string;
   contributor: string;
-  artifact_date: string;
+  original_date: string;
+  publish_date: string;
   location: string;
   coordinates: string; // "lat, lng"
   colors: string; // space separated
@@ -65,9 +68,12 @@ const EMPTY: Form = {
   description: "",
   main_image_url: "",
   supporting_image_urls: "",
-  author: "",
+  original_author: "",
+  photographer: "",
+  archive: "",
   contributor: "",
-  artifact_date: "",
+  original_date: "",
+  publish_date: "",
   location: "",
   coordinates: "",
   colors: "",
@@ -86,9 +92,12 @@ function toForm(a: AdminArtifact): Form {
     description: a.description || "",
     main_image_url: a.main_image_url || "",
     supporting_image_urls: (a.supporting_image_urls || []).join("\n"),
-    author: a.author || "",
+    original_author: a.original_author || "",
+    photographer: a.photographer || "",
+    archive: a.archive || "",
     contributor: a.contributor || "",
-    artifact_date: a.artifact_date || "",
+    original_date: a.original_date || "",
+    publish_date: a.publish_date || "",
     location: a.location || "",
     coordinates: (a.coordinates || []).join(", "),
     colors: (a.colors || []).join(" "),
@@ -122,9 +131,12 @@ function fromForm(f: Form): AdminArtifact {
     description: str(f.description),
     main_image_url: str(f.main_image_url),
     supporting_image_urls: list(f.supporting_image_urls, /\n/),
-    author: str(f.author),
+    original_author: str(f.original_author),
+    photographer: str(f.photographer),
+    archive: str(f.archive),
     contributor: str(f.contributor),
-    artifact_date: str(f.artifact_date),
+    original_date: str(f.original_date),
+    publish_date: str(f.publish_date),
     location: str(f.location),
     coordinates,
     colors: list(f.colors, /\s+/),
@@ -141,7 +153,8 @@ const geoSource = (f: Form) => (canGeocode(f.category_ids, f.location) ? f.locat
  * Data derived from other fields goes stale when its source is edited:
  *   - colors come from the main image: changing the image clears them,
  *   - coordinates of an architecture artifact come from its location:
- *     changing the location or removing the architecture category clears them.
+ *     changing the location or removing the architecture category clears them,
+ *   - the original date is filled from the era categories (eraDate).
  * Values regenerated after the edit are kept, and putting the source back
  * restores the original values.
  */
@@ -167,6 +180,13 @@ function invalidateDerived(original: Form, draft: Form, patch: Partial<Form>) {
     } else if (!changed && !draft.coordinates) out.coordinates = original.coordinates;
   }
 
+  // The original date follows the era categories while it is empty or still the
+  // auto value; a typed date is never overwritten.
+  if ("category_ids" in patch && !("original_date" in patch)) {
+    const current = draft.original_date.trim();
+    if (!current || current === eraDate(draft.category_ids)) out.original_date = eraDate(next.category_ids);
+  }
+
   return { patch: out, cleared };
 }
 
@@ -184,9 +204,12 @@ const STALL_TEXT = [
   "description",
   "main_image_url",
   "supporting_image_urls",
-  "author",
+  "original_author",
+  "photographer",
+  "archive",
   "contributor",
-  "artifact_date",
+  "original_date",
+  "publish_date",
   "location",
   "coordinates",
   "colors",
@@ -756,9 +779,12 @@ function ArtifactFields({
 
       {(
         [
-          ["author", "Author"],
+          ["original_author", "Original author"],
+          ["photographer", "Photographer"],
+          ["archive", "Archive"],
           ["contributor", "Contributor"],
-          ["artifact_date", "Artifact date"],
+          ["original_date", "Original date"],
+          ["publish_date", "Publish date"],
           ["location", "Location"],
         ] as const
       ).map(([key, label]) => (
